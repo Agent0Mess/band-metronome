@@ -1,0 +1,9 @@
+# This repository is public. Songs stay outside of it.
+*.mid
+*.midi
+*.MID
+*.MIDI
+*.kar
+
+__pycache__/
+.DS_Store
