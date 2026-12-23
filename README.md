@@ -16,6 +16,8 @@ On a phone the app has five places at the bottom: **Play**, **Tabs**, **Mixer**,
 
 Tempos, songs, scores, settings and presets stay on each player's device. "Save backup" and "Load backup" move them to another device or version.
 
+The raccoon has hidden a few things in the app. They are not listed here.
+
 ## Change it
 
 Edit `src/metronome.html`, then run `python3 build.py`. It needs Python 3 and nothing else.
