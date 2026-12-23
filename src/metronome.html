@@ -931,16 +931,17 @@ async function readScore(buffer) {
   const kids = (e, t) => [...e.children].filter(c => c.tagName === t), kid = (e, t) => [...e.children].find(c => c.tagName === t), txt = (e, t) => kid(e, t)?.textContent.trim(), plain = e => kid(e, 'text')?.textContent.replace(/\s+/g, ' ').trim() || '';
   const quarters = t => { const [a, b = 1] = String(t || 0).split('/').map(Number); return a / b * 4; }, strange = new Set();
   const staves = kids(score, 'Staff'), measures = staves.map(s => kids(s, 'Measure')), M = measures[0]; if (!M?.length) throw Error('no notes');
-  // bars, tempos, section marks and repeats, all from the first staff
+  // Bars, section marks and repeats. MuseScore usually keeps the marks with the top instrument, but they can sit with any.
+  const across = (i, sel) => measures.flatMap(l => l[i] ? [...l[i].querySelectorAll(sel)] : []);
   const written = [], tempos = [], marks = [], texts = [], flow = M.map(() => ({start: false, end: 0, volta: null, jump: null, marks: []})); let n = 4, d = 4, t = 0;
   M.forEach((m, i) => {
     const s = m.querySelector('TimeSig'); if (s) { n = +txt(s, 'sigN'); d = +txt(s, 'sigD'); }
     const len = m.getAttribute('len') ? quarters(m.getAttribute('len')) : n * 4 / d; let bn = len * d / 4, bd = d; while (bn % 1 && bd < 16) { bn *= 2; bd *= 2; }
     if (bn % 1 || bn < 1 || bn > 16 || !DENOMS.includes(bd)) throw Error('unusual bars'); written.push({t, len, n: bn, d: bd}); t += len;
-    const f = flow[i]; if (kid(m, 'startRepeat')) f.start = true; if (kid(m, 'endRepeat')) f.end = Math.max(2, +txt(m, 'endRepeat') || 2);
-    for (const x of m.querySelectorAll('Marker')) f.marks.push(txt(x, 'label') || ''); const j = m.querySelector('Jump'); if (j) f.jump = {to: txt(j, 'jumpTo') || 'start', until: txt(j, 'playUntil') || 'end', then: txt(j, 'continueAt') || ''};
-    for (const x of m.querySelectorAll('Spanner[type=Volta]')) if (kid(x, 'next')) { const list = (x.querySelector('endings')?.textContent.match(/\d+/g) || ['1']).map(Number), size = Math.max(1, +(x.querySelector('next measures')?.textContent || 1)); for (let k = i; k < Math.min(M.length, i + size); k++) flow[k].volta = list; }
-    for (const x of m.querySelectorAll('RehearsalMark')) if (plain(x)) marks.push({bar: i, name: plain(x)}); for (const x of m.querySelectorAll('SystemText')) if (plain(x) && !texts.some(q => q.bar === i && q.text === plain(x))) texts.push({bar: i, text: plain(x)});
+    const f = flow[i]; for (const l of measures) if (l[i]) { if (kid(l[i], 'startRepeat')) f.start = true; if (kid(l[i], 'endRepeat')) f.end = Math.max(f.end, 2, +txt(l[i], 'endRepeat') || 2); }
+    for (const x of across(i, 'Marker')) f.marks.push(txt(x, 'label') || ''); const j = across(i, 'Jump')[0]; if (j) f.jump = {to: txt(j, 'jumpTo') || 'start', until: txt(j, 'playUntil') || 'end', then: txt(j, 'continueAt') || ''};
+    for (const x of across(i, 'Spanner[type=Volta]')) if (kid(x, 'next')) { const list = (x.querySelector('endings')?.textContent.match(/\d+/g) || ['1']).map(Number), size = Math.max(1, +(x.querySelector('next measures')?.textContent || 1)); for (let k = i; k < Math.min(M.length, i + size); k++) flow[k].volta = list; }
+    for (const x of across(i, 'RehearsalMark')) if (plain(x) && !marks.some(q => q.bar === i)) marks.push({bar: i, name: plain(x)}); for (const x of across(i, 'SystemText')) if (plain(x) && !texts.some(q => q.bar === i && q.text === plain(x))) texts.push({bar: i, text: plain(x)});
   });
   measures.flat().forEach(m => { for (const x of m.querySelectorAll('Tempo')) { const bar = measures.find(l => l.includes(m)).indexOf(m); tempos.push({bar, bpm: clamp(Math.round(+txt(x, 'tempo') * 600) / 10, 20, 300)}); } }); tempos.sort((a, b) => a.bar - b.bar);
   const order = playOrder(flow), played = order.map(i => written[i]), grid = played.map(b => Array.from({length: b.n}, () => [])), parts = []; let si = 0;
@@ -1647,10 +1648,11 @@ async function importMidi(f) {
   try { data = await f.arrayBuffer(); midi = await readAny(data); } catch (e) { return toast({'no notes': 'This file has no notes.', 'old score': 'This score is from an old MuseScore version. Open it in MuseScore 3 or 4, save it again and import that file.', 'old browser': "This browser is too old for MuseScore files. Update it, or import a MIDI file.", 'unusual bars': 'This file has a time signature that the app does not know.'}[e.message] || "This file can't be read. Use a MuseScore file (.mscz) or a MIDI file."); }
   if (wanted) toggle();
   const file = {name: f.name.slice(0, 200), data}, sections = sectionsFrom(midi, midi.starts), all = [song(), ...songs().filter(s => s.id !== song().id)];
-  const same = all.find((s, i) => fits(s, midi) && (i === 0 && inSongs() || s.sections.map(x => x.bars.length).join() === sections.map(x => x.bars.length).join()));
+  const letters = t => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), named = s => letters(s.title) === letters(titleFrom(file.name));
+  const same = all.filter(s => named(s) && fits(s, midi)).sort((a, b) => b.sections.length - a.sections.length)[0] || all.find((s, i) => fits(s, midi) && (i === 0 && inSongs() || s.sections.map(x => x.bars.length).join() === sections.map(x => x.bars.length).join()));
   if (same) return attach(same.id, file, `Added ${midi.parts.length} ${midi.parts.length === 1 ? 'instrument' : 'instruments'} to ${same.title}`);
   const close = sections.length > 1 ? all.map(s => [s, likeness(s.sections, sections).share]).sort((a, b) => b[1] - a[1])[0] : [null, 0];
-  incoming = {file, midi, sections, like: close[1] >= .5 ? close[0] : null}; showImport(!!incoming.like);
+  incoming = {file, midi, sections, like: all.find(named) || (close[1] >= .5 ? close[0] : null)}; showImport(!!incoming.like);
 }
 function startRow(s = {name: '', bar: 0}) {
   const e = el('div', {className: 'st'}, el('input', {className: 'field nm', value: s.name, maxLength: 24, autocomplete: 'off', placeholder: 'Name', ariaLabel: 'Section name'}), el('span', {textContent: 'from bar'}), el('input', {className: 'field tp', value: s.bar + 1, inputMode: 'numeric', autocomplete: 'off', ariaLabel: 'First bar'}));
@@ -1659,7 +1661,7 @@ function startRow(s = {name: '', bar: 0}) {
 function showImport(compare) {
   const {midi, sections, like, file} = incoming, list = midi.parts.map(p => p.name).join(', ');
   $('midTitle').textContent = compare ? `New version of ${like.title}?` : 'New song from this file'; $('midDiff').hidden = $('midUpdate').hidden = $('midNew').hidden = !compare; $('midForm').hidden = $('midAdd').hidden = compare; $('midErr').hidden = true;
-  $('midInfo').textContent = compare ? 'The file and the song in the app are similar, but not the same:' : `${midi.bars.length} bars, ${midi.bpm(0)} BPM, with ${list}.`;
+  $('midInfo').textContent = compare ? (sections.length < like.sections.length * .6 ? `The file has only ${midi.starts.length ? sections.length : 'no'} section ${sections.length === 1 && midi.starts.length ? 'mark' : 'marks'}, but the song in the app has ${like.sections.length} sections. If that looks wrong, check the rehearsal marks in MuseScore first.` : 'The file and the song in the app are similar, but not the same:') : `${midi.bars.length} bars, ${midi.bpm(0)} BPM, with ${list}.`;
   if (compare) { const d = differences(like.sections, sections); $('midDiff').replaceChildren(...d.slice(0, 12).map(t => el('li', {textContent: t})), ...(d.length > 12 ? [el('li', {textContent: `and ${d.length - 12} more`})] : [])); }
   else { $('midName').value = titleFrom(file.name); $('midHint').textContent = midi.starts.length ? 'These sections come from the markers in the file.' : 'The file has no markers. Enter the first bar of each section, or keep the whole song as one.'; $('midRows').replaceChildren(...(midi.starts.length ? midi.starts : [{name: 'A', bar: 0}]).map(startRow)); }
   if (!$('midDlg').open) $('midDlg').showModal(); $('midDlg').scrollTop = 0;
