@@ -1,5 +1,6 @@
 // The band's songs. Each section: name, goal tempo in quarter notes per minute, bars.
 // Bars are written like "4/4 x8" or "2/4, 4/4 x2". "@146 4/4" is a bar where the tempo changes to 146. Sections with the same name share one saved tempo.
+// groups says how a song counts a time signature, if it differs from the usual way.
 // Keep each id as it is: every player's saved tempos belong to it.
 const BAND_SONGS = [
   {
@@ -50,6 +51,7 @@ const BAND_SONGS = [
   {
     id: "genus-durio",
     title: "Genus Durio",
+    groups: {"9/8": [2, 2, 2, 3]},
     sections: [
       ["A1", 142, "4/4 x17"],
       ["B1", 142, "4/4 x3, 9/8, 4/4 x3, 9/8, 4/4 x3, 9/8, 4/4 x3, 9/8"],

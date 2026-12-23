@@ -691,6 +691,7 @@ function storeNote() { if (!canStore) $('storeNote').textContent = 'This browser
  * ------------------------------------------------------------------ */
 // The band's songs. Each section: name, goal tempo in quarter notes per minute, bars.
 // Bars are written like "4/4 x8" or "2/4, 4/4 x2". "@146 4/4" is a bar where the tempo changes to 146. Sections with the same name share one saved tempo.
+// groups says how a song counts a time signature, if it differs from the usual way.
 // Keep each id as it is: every player's saved tempos belong to it.
 const BAND_SONGS = [
   {
@@ -741,6 +742,7 @@ const BAND_SONGS = [
   {
     id: "genus-durio",
     title: "Genus Durio",
+    groups: {"9/8": [2, 2, 2, 3]},
     sections: [
       ["A1", 142, "4/4 x17"],
       ["B1", 142, "4/4 x3, 9/8, 4/4 x3, 9/8, 4/4 x3, 9/8, 4/4 x3, 9/8"],
@@ -784,9 +786,11 @@ const niceName = (v, max) => typeof v === 'string' ? v.trim().slice(0, max).repl
 function cleanSong(x) {
   if (!x || typeof x.id !== 'string' || !/^[a-z0-9-]{1,60}$/.test(x.id) || !Array.isArray(x.sections)) return null;
   const sections = x.sections.map(s => ({name: niceName(s?.name, 24), bpm: Math.round(num(s?.bpm, 20, 300, 120) * 10) / 10, bars: parseBars(s?.bars)})).filter(s => s.name && s.bars);
-  return sections.length ? {id: x.id, title: niceName(x.title, 80) || 'Song', sections} : null;
+  // groups: how this song counts a time signature, such as {'9/8': [2, 2, 2, 3]}
+  const groups = {}; for (const [k, g] of Object.entries(x.groups || {})) { const n = parseInt(k, 10); if (/^\d+\/(2|4|8|16)$/.test(k) && n <= 16 && Array.isArray(g) && g.every(q => Number.isInteger(q) && q > 0) && g.reduce((a, b) => a + b, 0) === n) groups[k] = [...g]; }
+  return sections.length ? {id: x.id, title: niceName(x.title, 80) || 'Song', groups, sections} : null;
 }
-const packSong = s => ({id: s.id, title: s.title, sections: s.sections.map(x => ({name: x.name, bpm: x.bpm, bars: writeBars(x.bars)}))});
+const packSong = s => ({id: s.id, title: s.title, groups: s.groups || {}, sections: s.sections.map(x => ({name: x.name, bpm: x.bpm, bars: writeBars(x.bars)}))});
 const cleanSongs = list => (Array.isArray(list) ? list : []).map(cleanSong).filter(Boolean);
 // progress[song id][section name] is a list of [day, tempo], at most one per day, oldest first
 function cleanProgress(x) {
@@ -815,7 +819,7 @@ const trial = new Map(), trialKey = name => song().id + ' ' + name; // tempos th
 const playTempo = s => trial.get(trialKey(s.name)) ?? savedTempo(s.name) ?? s.bpm;
 const T = () => inSongs() ? playTempo(here()) : S.bpm;
 
-const songMeter = (n, d) => (S.songMeters[song().id] ||= {})[n + '/' + d] ||= newMeter(n, d);
+const songMeter = (n, d) => (S.songMeters[song().id] ||= {})[n + '/' + d] ||= newMeter(n, d, song().groups[n + '/' + d]);
 const meter = () => inSongs() ? songMeter(shown.n, shown.d) : S.meters[S.n + '/' + S.d] ||= newMeter(S.n, S.d);
 const beatSeconds = () => 60 / S.bpm / S.unit * (4 / S.d);
 
@@ -1652,7 +1656,7 @@ $('editForm').onsubmit = ev => {
     if (!(x.bpm >= 20 && x.bpm <= 300)) return bad(e, '.tp', `Give ${x.name} a goal tempo from 20 to 300.`);
     if (!parseBars(x.bars)) return bad(e, '.br', `The bars of ${x.name} don't fit. Write them like 4/4 x8 or 2/4, 4/4 x2.`);
   }
-  const wasSongs = mySongs, wasProgress = copy(progress), id = edited ? edited.id : 'my-' + Date.now().toString(36), s = cleanSong({id, title, sections: rows.map(rowOf)}), names = new Set(s.sections.map(x => x.name));
+  const wasSongs = mySongs, wasProgress = copy(progress), id = edited ? edited.id : 'my-' + Date.now().toString(36), s = cleanSong({id, title, groups: edited?.groups, sections: rows.map(rowOf)}), names = new Set(s.sections.map(x => x.name));
   // A renamed section keeps its saved tempos. The old name keeps them too, for "Back to the band's version".
   for (const e of rows) { const from = e.dataset.orig, to = rowOf(e).name, p = progress[id]; if (from && from !== to && !names.has(from) && p && Object.hasOwn(p, from) && !Object.hasOwn(p, to)) p[to] = [...p[from]]; }
   const band = bandSongs.find(x => x.id === id), same = band && JSON.stringify(packSong(band)) === JSON.stringify(packSong(s));
@@ -1740,7 +1744,7 @@ function showImport(compare) {
 $('midRowAdd').onclick = () => { const e = startRow(); e.querySelector('.tp').value = ''; $('midRows').append(e); e.querySelector('.nm').focus(); };
 $('midNew').onclick = () => showImport(false); $('midCancel').onclick = () => $('midDlg').close();
 $('midUpdate').onclick = () => {
-  const {like, sections, file, midi} = incoming, was = mySongs, before = like.id; mySongs = [...mySongs.filter(x => x.id !== like.id), cleanSong(packSong({id: like.id, title: like.title, sections}))]; storeSongs(); $('midDlg').close(); S.mode = 'songs'; openSong(like.id);
+  const {like, sections, file, midi} = incoming, was = mySongs, before = like.id; mySongs = [...mySongs.filter(x => x.id !== like.id), cleanSong(packSong({id: like.id, title: like.title, groups: like.groups, sections}))]; storeSongs(); $('midDlg').close(); S.mode = 'songs'; openSong(like.id);
   Files.get(before).then(old => attach(before, file, `Updated ${like.title}`).then(() => { $('toastUndo').onclick = async () => { $('toast').hidden = true; mySongs = was; storeSongs(); await Files.set(before, old); Band.id = null; openSong(before); }; }));
 };
 $('midAdd').onclick = () => {
@@ -1773,7 +1777,7 @@ const Tab = {
   },
   group(b) { // where beams break, in quarters
     if (b.d !== 8 || b.n <= 3) return x => Math.floor(x + .01);
-    const g = b.n % 3 ? GROUPED[b.n + '/8'] || [] : Array(b.n / 3).fill(3), edges = []; let q = 0; for (const n of g) edges.push(q += n / 2); return x => edges.findIndex(e => x < e - .01);
+    const g = song().groups[b.n + '/8'] || (b.n % 3 ? GROUPED[b.n + '/8'] || [] : Array(b.n / 3).fill(3)), edges = []; let q = 0; for (const n of g) edges.push(q += n / 2); return x => edges.findIndex(e => x < e - .01);
   },
   draw() {
     const box = $('tabRows'), p = this.part(), W = box.clientWidth; if (!p || !W) return; const m = Band.midi, u = W > 900 ? 1.25 : W > 560 ? 1.12 : 1, t = p.tab, L = t.drums ? 24 * u : 5, gap = (t.drums ? 14 : 15) * u, tall = gap * (t.lines - 1);
