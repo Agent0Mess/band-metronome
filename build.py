@@ -8,11 +8,12 @@ from pathlib import Path
 here = Path(__file__).parent
 page = (here / 'src/metronome.html').read_text(encoding='utf-8')
 fonts = (here / 'src/fonts.css').read_text(encoding='utf-8')
+songs = (here / 'src/songs.js').read_text(encoding='utf-8')
 
 HEAD = '<meta name="theme-color" content="#e9e9e7">'
 END = '</body>'
-assert page.count('/*FONTS*/') == 1 and page.count(HEAD) == 1 and page.count(END) == 1
-page = page.replace('/*FONTS*/', fonts)
+assert page.count('/*FONTS*/') == 1 and page.count('/*SONGS*/') == 1 and page.count(HEAD) == 1 and page.count(END) == 1
+page = page.replace('/*FONTS*/', fonts).replace('/*SONGS*/', songs)
 (here / 'standalone/Band Metronome.html').write_text(page, encoding='utf-8')
 
 hosted = page.replace(HEAD, HEAD + '''

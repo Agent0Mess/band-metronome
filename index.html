@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Band Metronome</title>
-<meta name="claude:search" content="A metronome app for a band. Players set the tempo with a knob, fader or taps, choose time signatures with groupings, subdivisions and sounds, and set each beat to accent, normal, soft or mute. It has beat lights, a count-in, silent bars, presets and a big view for rehearsals. Clean and bright, with a few drum machine touches.">
+<meta name="claude:search" content="A metronome and practice app for a band. In Songs, players practice sections of the band's songs, save the tempo they can play and see their progress. Players set the tempo with a knob, fader or taps, choose time signatures with groupings, subdivisions and sounds, and set each beat to accent, normal, soft or mute. It has beat lights, a count-in, silent bars, presets and a big view for rehearsals. Clean and bright, with a few drum machine touches.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#e9e9e7">
 <meta name="mobile-web-app-capable" content="yes">
@@ -71,6 +71,34 @@ input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;ba
 input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--ink)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:34px;margin-top:-14px;border:0;border-radius:4px;background:linear-gradient(90deg,#fff 0 10px,var(--red) 10px 14px,#fff 14px);box-shadow:0 0 0 1.5px var(--ink),0 3px 0 1px rgba(0,0,0,.28)}
 input[type=range]::-moz-range-thumb{width:24px;height:34px;border:0;border-radius:4px;background:linear-gradient(90deg,#fff 0 10px,var(--red) 10px 14px,#fff 14px);box-shadow:0 0 0 1.5px var(--ink),0 3px 0 1px rgba(0,0,0,.28)}
+.tabs{display:flex;gap:4px}
+@media(max-width:1239px){.top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+.songbar{display:grid;gap:8px;margin-top:10px}
+.songhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+#songTitle{margin:0;overflow-wrap:anywhere}
+#songMeta{font-size:14px;color:var(--dim)}
+.scope{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1.05fr);gap:14px}
+.scope .opt{padding:0 4px;font-size:16px}
+.led-opt{display:flex;align-items:center;justify-content:center;gap:7px}
+.led-opt::before{content:"";width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #8d9092}
+.scope .led-opt[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px #8d9092}
+.led-opt[aria-pressed=true]::before{background:var(--red);box-shadow:0 0 0 3px rgba(234,58,45,.38)}
+.strip{display:flex;gap:4px;overflow-x:auto;padding:4px 4px 8px;margin-inline:-4px;position:relative}
+.blk{position:relative;flex:var(--bars) 0 max(44px,calc(var(--bars)*4.6px));height:52px;padding:0;border:0;border-radius:5px;background:#fff;box-shadow:0 0 0 1px #a9abaa;font:700 19px/1 var(--cn);overflow:hidden}
+.blk::before{content:"";position:absolute;inset:auto 0 0;height:var(--f,0%);background:#b5dfc8}
+.blk b{position:relative}
+.blk[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.blk.next::after{content:"";position:absolute;inset:auto 0 0;height:6px;background:var(--orange)}
+.blk i{position:absolute;inset:0 auto 0 0;width:4px;background:var(--red);opacity:0}
+.blk.live i{opacity:1}
+.barmap{display:flex;flex-wrap:wrap;gap:3px 2px;min-height:24px}
+.barmap span{flex:0 0 auto;min-width:26px;padding:0 3px;height:24px;border-radius:3px;background:#fff;color:var(--dim);font:700 13px/24px var(--cn);text-align:center;box-shadow:0 0 0 1px #c3c5c4}
+.barmap .on{background:var(--ink);color:#fff;box-shadow:none}
+.saverow{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:15px}
+.saverow span{flex:1}
+.saverow .key{min-width:92px;padding:0 12px}
+.saverow .key:disabled{background:none;box-shadow:none;color:var(--dim);cursor:default}
+.songs .dial{margin-block:10px 6px}
 .line{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-top:8px;font-weight:700}
 .link{border:0;background:none;padding:0 4px;min-height:44px;text-decoration:underline;text-underline-offset:3px;font-size:15px}
 #status.blue{color:var(--blue)}
@@ -100,13 +128,23 @@ input[type=range]::-moz-range-thumb{width:24px;height:34px;border:0;border-radiu
 #tap .led.on{background:var(--orange)}
 #tap{display:flex;align-items:center;justify-content:center;gap:10px}
 @media(max-width:899px){
+ .songs .unit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;align-items:center;padding-inline:max(16px,env(safe-area-inset-left),50% - 280px)}
+ .songs .unit>*{grid-column:1/-1;width:100%;max-width:none}
+ .songs .dial{grid-column:1;grid-row:3/5;width:min(100%,260px);margin:12px auto 2px;justify-self:center}
+ .songs .tempo{grid-column:2;grid-row:3;grid-template-columns:1fr 1fr;gap:10px;align-self:end;margin-top:16px}.songs .fader{display:none}
+ .songs .saverow{grid-column:2;grid-row:4;flex-wrap:wrap;gap:0 10px;align-self:start;margin-top:12px;min-height:92px;align-content:start}
+ .songs .saverow span{flex:1 0 100%;margin-bottom:8px}.songs .saverow .key{order:-1;flex:1}.songs .saverow span{order:-2}
+ .songs .go{width:auto}
  .go{position:fixed;z-index:5;inset:auto 0 0;max-width:none;padding:10px max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#fff;border-top:1px solid var(--rule)}
  body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 }
 @media(max-width:899px) and (max-height:500px) and (orientation:landscape){
  .unit{display:grid;grid-template-columns:min(36vw,100vh - 84px) minmax(0,1fr);gap:0 24px;align-content:start;padding-top:max(6px,env(safe-area-inset-top));padding-bottom:12px}
  .unit>*{max-width:none;margin-inline:0;grid-column:2}
- .dial{grid-column:1;grid-row:1/6;width:100%;margin-block:0;align-self:center}
+ .dial,.songs .dial{grid-column:1;grid-row:1/7;width:100%;margin-block:0;align-self:center}
+ .songs .unit{grid-template-columns:min(36vw,100vh - 84px) minmax(0,1fr) minmax(0,1fr);gap:0 24px;padding-inline:max(16px,env(safe-area-inset-left))}
+ .songs .songbar{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);margin:6px 0 4px;align-items:center}.songs .strip,.songs .barmap{grid-column:1/-1}
+ .songs .dial{grid-column:1;grid-row:3/6;margin:0}.songs .tempo{grid-column:2;grid-row:3}.songs .saverow{grid-column:3;grid-row:3;margin:0;min-height:0}.songs .line,.songs .pads{grid-column:2/-1}
  .tempo{margin-top:6px}.line{margin-top:0}.pad,.many .pad{height:62px}.hint{display:none}.grouped{padding-top:10px}
  .go{padding-block:6px calc(9px + env(safe-area-inset-bottom))}.go .key{min-height:48px}
  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}#toast{bottom:78px}
@@ -117,12 +155,22 @@ input[type=range]::-moz-range-thumb{width:24px;height:34px;border:0;border-radiu
  .unit>*{width:100%}
  .dial{width:max(224px,min(100%,100vh - 440px,440px));margin-block:auto}
  .go{margin-top:18px}
+ .songs .dial{width:max(210px,min(100%,100vh - 500px,420px));margin-block:auto}
+ .set>.songbar{margin:0;padding:0 0 14px;border-bottom:1px solid var(--rule);column-span:all}
+ .set .blk{flex-basis:27px;height:60px}
+ .set .barmap{height:51px;align-content:start}
 }
 </style>
 
 <main>
 <section class="unit" aria-label="Metronome">
- <div class="top"><h1>Band Metronome</h1><button class="key" id="openBig">Big view</button></div>
+ <div class="top"><h1>Band Metronome</h1><div class="tabs" role="group" aria-label="Mode"><button class="opt" id="tabMetro">Metronome</button><button class="opt" id="tabSongs">Songs</button></div><button class="key" id="openBig">Big view</button></div>
+ <div class="songbar" id="songbar" data-in="songs">
+  <div class="songhead"><div><h2 id="songTitle"></h2><span id="songMeta"></span></div><button class="key" id="songList">All songs</button></div>
+  <div class="scope"><div class="seg" id="scopes" role="group" aria-label="What to play"></div><button class="opt led-opt" id="repeat">Repeat</button></div>
+  <div class="strip" id="strip" role="group" aria-label="Sections"></div>
+  <div class="barmap" id="barMap" aria-hidden="true"></div>
+ </div>
  <div class="dial" id="dial">
   <svg viewBox="0 0 320 320" aria-hidden="true">
    <circle cx="160" cy="163" r="113" fill="#000" opacity=".16"/>
@@ -141,9 +189,10 @@ input[type=range]::-moz-range-thumb{width:24px;height:34px;border:0;border-radiu
   <div class="fader"><input type="range" id="fader" min="20" max="300" step="1" aria-label="Tempo"><div class="scale" id="scale" aria-hidden="true"></div></div>
   <button class="key step" id="plus" aria-label="Faster by 1">+</button>
  </div>
+ <div class="saverow" id="saveRow" data-in="songs"><span id="saveText"></span><button class="link" id="backBtn"></button><button class="key" id="saveBtn"></button></div>
  <div class="line"><span id="status">Ready</span><button class="link" id="resetBeats">Reset beats</button></div>
  <div class="pads" id="pads"></div>
- <p class="dim hint">Tap a beat to switch between accent, normal, soft and mute. Hold it to choose its sound.</p>
+ <p class="dim hint">Tap a beat to switch between accent, normal, soft and mute. Hold it to choose its sound.<span data-in="songs"> In a song, this changes all bars with the same time signature.</span></p>
  <div class="go">
   <button class="key" id="play"><i class="led" id="playLed"></i><span id="playText">Start</span></button>
   <button class="key" id="tap"><i class="led" id="tapLed"></i>Tap</button>
@@ -192,6 +241,26 @@ input[type=range]::-moz-range-thumb{width:24px;height:34px;border:0;border-radiu
 .presets .load{border:0;background:none;text-align:left;padding:10px 0;min-height:56px;display:grid;gap:2px}
 .presets .load b{overflow-wrap:anywhere}
 .save{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.mine{display:grid;grid-template-columns:2.6em minmax(0,1fr) 6.2em;gap:12px;align-items:center;width:100%;min-height:44px;padding:0;border:0;border-top:1px solid var(--rule);background:none;text-align:left}
+#mine{margin-top:12px}
+.mine b{font:700 19px/1 var(--cn);overflow-wrap:anywhere}
+.mine i{height:12px;border-radius:2px;background:#e4e5e3;overflow:hidden}.mine i::before{content:"";display:block;height:100%;width:var(--f);background:#1f8a5b;border-radius:0 4px 4px 0}
+.mine span{text-align:right;font-size:15px;font-variant-numeric:tabular-nums}
+.mine[aria-current=true] b{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+.chart{position:relative}.chart svg{display:block;width:100%;height:190px;touch-action:pan-y}
+.chart text{font:14px Heros,Helvetica,Arial,sans-serif;fill:var(--dim)}.chart .val{font-weight:700;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:4px;padding:5px 9px;font-size:14px;white-space:nowrap;transform:translate(-50%,-100%)}
+summary{min-height:44px;display:list-item;line-height:44px;cursor:pointer;font-weight:700;font-size:15px}
+#logTable{width:100%;border-collapse:collapse;font-size:15px}#logTable td{border-top:1px solid var(--rule);padding:0}#logTable td:last-child{text-align:right}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.two .key{min-height:50px}
+.key.dark{background:var(--ink);color:#fff;box-shadow:0 3px 0 #000}
+.lab{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+#editDlg{width:min(760px,calc(100vw - 24px))}
+.er{display:grid;grid-template-columns:minmax(0,1fr) 5em auto;gap:6px;padding:10px 0;border-top:1px solid var(--rule)}
+.er .br{grid-column:1/-1}.er .field{padding:0 10px}.er .bad{box-shadow:inset 0 0 0 2.5px var(--red)}
+.er div{display:flex}.er div button{width:40px;height:44px;border:0;background:none;padding:0;display:grid;place-content:center}.er div svg{width:20px;height:20px}
+@media(min-width:700px){.er{grid-template-columns:7em 5em minmax(0,1fr) auto}.er .br{grid-column:auto}}
+#edRows{margin-top:10px}#edExtra{margin-top:8px}
 .keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;font-size:15px;margin:0}
 .keys dt{font:700 16px/1.45 var(--cn)}.keys dd{margin:0}
 @media(hover:none){#shortcuts{display:none}.set section:nth-last-child(2){border:0}}
@@ -199,8 +268,20 @@ input[type=range]::-moz-range-thumb{width:24px;height:34px;border:0;border-radiu
 @media(min-width:900px) and (max-width:1239px){.set{padding:16px 36px 32px}}
 </style>
 
-<div class="set">
- <section aria-labelledby="hSig">
+<div class="set" id="set">
+ <section aria-labelledby="hMine" data-in="songs">
+  <h2 id="hMine">My tempos</h2>
+  <p class="dim" id="mineText"></p>
+  <div id="mine"></div>
+ </section>
+
+ <section aria-labelledby="hLog" data-in="songs">
+  <h2 id="hLog">Progress</h2>
+  <div class="chart" id="chart"></div>
+  <details id="logBox"><summary>All saved tempos</summary><table id="logTable"></table></details>
+ </section>
+
+ <section aria-labelledby="hSig" data-in="metronome">
   <h2 id="hSig">Time signature</h2>
   <div class="row" id="common" role="group" aria-label="Common time signatures"></div>
   <div class="sig">
@@ -239,7 +320,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:34px;border:0;border-radiu
   </div>
  </section>
 
- <section aria-labelledby="hPre">
+ <section aria-labelledby="hPre" data-in="metronome">
   <h2 id="hPre">Presets</h2>
   <form class="save" id="saveForm"><input class="field" id="presetName" maxlength="60" autocomplete="off" placeholder="Name this setup" aria-label="Preset name"><button class="key">Save</button></form>
   <ul class="presets" id="presets"></ul>
@@ -253,13 +334,13 @@ input[type=range]::-moz-range-thumb{width:24px;height:34px;border:0;border-radiu
   <p class="dim">Raise this if the sound arrives after the lights, for example with Bluetooth headphones.</p>
   <h3>Backup</h3>
   <div class="row"><button class="key" id="backup">Save backup</button><button class="key" id="restore">Load backup</button><input type="file" id="file" accept=".json,application/json" hidden></div>
-  <p class="dim" style="margin-top:12px" id="storeNote">Your settings and presets stay in this browser. Save a backup before you switch to a new version or device.</p>
+  <p class="dim" style="margin-top:12px" id="storeNote">Your tempos, songs and settings stay in this browser. Save a backup before you switch to a new version or device.</p>
   <p class="dim" style="margin-top:8px" id="wakeNote" hidden></p>
  </section>
 
  <section id="shortcuts" aria-labelledby="hKeys">
   <h2 id="hKeys">Keyboard</h2>
-  <dl class="keys"><dt>Space</dt><dd>Start or stop</dd><dt>Up, Down</dt><dd>Tempo by 1</dd><dt>Shift + Up, Down</dt><dd>Tempo by 10</dd><dt>T</dt><dd>Tap the tempo</dd><dt>B</dt><dd>Big view</dd></dl>
+  <dl class="keys"><dt>Space</dt><dd>Start or stop</dd><dt>Up, Down</dt><dd>Tempo by 1</dd><dt>Shift + Up, Down</dt><dd>Tempo by 10</dd><dt>T</dt><dd>Tap the tempo</dd><dt>Left, Right</dt><dd>Section before or after, in Songs</dd><dt>B</dt><dd>Big view</dd></dl>
  </section>
 </div>
 </main>
@@ -299,6 +380,24 @@ dialog h3{font-size:15px;margin:18px 0 8px}
  <button class="opt" id="beatDefault" style="width:100%">Same as the other beats</button>
  <div class="bank" id="beatBank"></div>
  <button class="key" id="beatDone" style="width:100%;margin-top:18px;min-height:50px">Done</button>
+</dialog>
+<dialog id="songDlg" aria-labelledby="songDlgTitle">
+ <h2 id="songDlgTitle">Songs</h2>
+ <ul class="presets songs" id="songs"></ul>
+ <div class="two"><button class="key" id="addSong">Add a song</button><button class="key" id="songDone">Done</button></div>
+</dialog>
+<dialog id="editDlg" aria-labelledby="editTitle">
+ <form id="editForm" novalidate>
+ <h2 id="editTitle" tabindex="-1" autofocus style="outline:0">Edit song</h2>
+ <label class="lab" for="edName">Title</label><input class="field" id="edName" maxlength="80" autocomplete="off">
+ <h3>Sections</h3>
+ <p class="dim">Write bars like <b>4/4 x8</b> or <b>2/4, 4/4 x2</b>. Sections with the same name share one saved tempo.</p>
+ <div id="edRows"></div>
+ <button class="opt" type="button" id="edAdd" style="width:100%;margin-top:10px">Add a section</button>
+ <p class="err" id="edErr" role="alert" hidden></p>
+ <div class="row" id="edExtra"><button class="link" type="button" id="edReset">Back to the band's version</button><button class="link" type="button" id="edDelete">Delete song</button></div>
+ <div class="two"><button class="key" type="button" id="edCancel">Cancel</button><button class="key dark">Save song</button></div>
+ </form>
 </dialog>
 <div id="flashLayer"></div>
 <div id="toast" role="status" hidden><span id="toastText"></span><button id="toastUndo">Undo</button></div>
@@ -358,9 +457,10 @@ const waveOf = (sound, level) => waves[sound + level] ||= VOICE[sound](LEVEL[lev
  *     at     where clicks fall inside the beat, from 0 up to 1
  *     hits   for each of those, {sound, level, gain} or null
  *     kind   'count', 'play' or 'silent', plus anything the display needs
+ * or null when there is nothing left to play. Bars go up one by one.
  * ------------------------------------------------------------------ */
 const Engine = (() => {
-  let ctx, out, source, playing = false, bar, beat, k, cur, next, newBar, tick, starting = 0;
+  let ctx, out, source, playing = false, ended = false, bar, beat, k, cur, next, newBar, tick, starting = 0;
   const buffers = {}, voices = new Set(), shown = [];
   const AC = window.AudioContext || window.webkitAudioContext;
 
@@ -383,14 +483,15 @@ const Engine = (() => {
   }
 
   function pump() {
-    if (!playing) return;
+    if (!playing || ended) return;
     const now = ctx.currentTime, ahead = document.hidden ? 1.6 : .12;
     if (next < now - 5) { next = now + .05; k = 0; }
     while (next < now + ahead) {
       if (k === 0) {
         if (newBar) { bar++; beat = 0; newBar = false; }
         cur = source.beat(bar, beat);
-        if (beat >= cur.beats) { bar++; beat = 0; cur = source.beat(bar, beat); }
+        if (cur && beat >= cur.beats) { bar++; beat = 0; cur = source.beat(bar, beat); }
+        if (!cur) { ended = true; shown.push({time: next, end: true}); return; }
       }
       const late = next < now - .015, hit = cur.hits[k], spb = cur.spb();
       if (!late) { if (hit) sound(hit, Math.max(next, now)); shown.push({time: next, bar, beat, k, spb, info: cur}); }
@@ -418,7 +519,7 @@ const Engine = (() => {
       await wake();
       if (mine !== starting) return false;
       if (ctx.state !== 'running') return false;
-      source = src; bar = beat = k = 0; newBar = false; shown.length = 0; playing = true;
+      source = src; bar = beat = k = 0; newBar = ended = false; shown.length = 0; playing = true;
       next = ctx.currentTime + .08;
       startTimer(); pump();
       return true;
@@ -445,7 +546,8 @@ const STORE = 'bandMetronome.settings', STORE_P = 'bandMetronome.presets';
 const UNITS = [.5, 1, 1.5, 2], DENOMS = [2, 4, 8, 16], SUBS = ['1', '2', '3', '4', 's'];
 const FRESH = {bpm: 100, unit: 1, n: 4, d: 4, meters: {}, sub: '1', swing: 67, subVol: 70, vol: 90,
   sounds: {accent: 'click', beat: 'click', sub: 'hat'}, countIn: 0, silent: {on: false, play: 3, rest: 1},
-  silLights: false, flash: false, delay: 0};
+  silLights: false, flash: false, delay: 0,
+  mode: 'metronome', song: null, scope: 'one', loop: {one: true, several: true, whole: false}, songMeters: {}};
 const GROUPS = {5: ['3+2','2+3'], 6: ['3+3','2+2+2'], 7: ['2+2+3','2+3+2','3+2+2','4+3','3+4'], 8: ['3+3+2','3+2+3','2+3+3','4+4'],
   9: ['3+3+3','2+2+2+3','3+2+2+2','4+5','5+4'], 10: ['3+3+2+2','2+3+2+3','5+5'], 11: ['3+3+3+2','2+2+3+2+2','4+4+3'],
   12: ['3+3+3+3','4+4+4','6+6'], 13: ['3+3+3+2+2','4+4+5'], 14: ['4+4+3+3','7+7'], 15: ['3+3+3+3+3','4+4+4+3'], 16: ['4+4+4+4','3+3+4+3+3']};
@@ -480,6 +582,9 @@ function clean(x) {
   o.countIn = whole(x.countIn, 0, 2, 0);
   o.silent = {on: !!x.silent?.on, play: whole(x.silent?.play, 1, 16, 3), rest: whole(x.silent?.rest, 1, 16, 1)};
   o.silLights = !!x.silLights; o.flash = !!x.flash; o.delay = whole(x.delay, 0, 400, 0);
+  o.mode = oneOf(x.mode, ['metronome', 'songs'], 'metronome'); o.song = typeof x.song === 'string' ? x.song : null; o.scope = oneOf(x.scope, ['one', 'several', 'whole'], 'one');
+  o.loop = {one: x.loop?.one !== false, several: x.loop?.several !== false, whole: !!x.loop?.whole}; o.songMeters = {};
+  for (const [id, m] of Object.entries(x.songMeters || {})) if (/^[a-z0-9-]{1,60}$/.test(id)) o.songMeters[id] = clean({meters: m}).meters;
   return o;
 }
 const cleanPresets = list => (Array.isArray(list) ? list : []).filter(p => p && typeof p.name === 'string' && p.name.trim()).map(p => ({name: p.name.trim().slice(0, 60), set: clean(p.set)}));
@@ -492,29 +597,154 @@ const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => write
 addEventListener('pagehide', () => write(STORE, S));
 function storeNote() { if (!canStore) $('storeNote').textContent = 'This browser does not keep settings for this page. Save a backup to keep your presets.'; }
 
-const meter = () => S.meters[S.n + '/' + S.d] ||= newMeter(S.n, S.d);
+/* ------------------------------------------------------------------ *
+ * 4. Songs, sections and each player's tempos
+ * ------------------------------------------------------------------ */
+// The band's songs. Each section: name, goal tempo in quarter notes per minute, bars.
+// Bars are written like "4/4 x8" or "2/4, 4/4 x2". Sections with the same name share one saved tempo.
+// Keep each id as it is: every player's saved tempos belong to it.
+const BAND_SONGS = [
+  {
+    id: "ethical-shocking",
+    title: "Ethical Shocking",
+    sections: [
+      ["A", 176, "4/4, 5/4, 4/4, 5/4, 4/4, 5/4, 4/4"],
+      ["B1", 176, "2/4, 4/4 x2, 2/4, 4/4 x2, 2/4, 4/4, 2/4, 4/4 x2"],
+      ["B2", 176, "2/4, 4/4 x2, 2/4, 4/4 x2, 2/4, 4/4, 2/4, 4/4 x2"],
+      ["C1", 176, "2/4, 4/4 x2, 2/4, 4/4 x2, 2/4, 4/4 x2"],
+      ["C2", 176, "4/4 x4"],
+      ["C3", 176, "4/4 x4"],
+      ["C2", 176, "4/4 x11"],
+      ["B2", 176, "2/4, 4/4 x2, 2/4, 4/4 x2, 2/4, 4/4, 2/4, 4/4 x2"],
+      ["B2", 176, "2/4, 4/4 x2, 2/4, 4/4 x2, 2/4, 4/4, 2/4, 4/4 x3"],
+      ["D1", 176, "4/4 x8"],
+      ["D2", 176, "4/4 x8"],
+      ["E1", 176, "4/4 x17"],
+      ["E2", 176, "4/4 x18"],
+      ["A", 176, "4/4, 5/4, 4/4, 5/4, 4/4, 5/4, 4/4 x3"],
+      ["F1", 176, "4/4 x5, 6/4 x2, 3/4 x8"],
+      ["F2", 176, "3/4 x4, 4/4, 3/4 x4, 4/4, 3/4 x4, 4/4, 3/4 x9"]
+    ]
+  }
+];
+
+const STORE_S = 'bandMetronome.songs', STORE_G = 'bandMetronome.progress';
+
+// "2/4, 4/4 x2" becomes [[2,4],[4,4],[4,4]]. Anything that does not fit gives null.
+function parseBars(text) {
+  const bars = [], rest = String(text).replace(/(?:(\d+)\s*[x×*]\s*)?(\d+)\s*\/\s*(\d+)(?:\s*[x×*]\s*(\d+))?/gi, (_, before, n, d, after) => {
+    const times = (before || 1) * (after || 1); n = +n; d = +d;
+    if (n < 1 || n > 16 || !DENOMS.includes(d) || times < 1 || bars.length + times > 999) return '?';
+    for (let i = 0; i < times; i++) bars.push([n, d]);
+    return '';
+  });
+  return bars.length && !/[^\s,;|+]/.test(rest) ? bars : null;
+}
+function writeBars(bars) {
+  const runs = []; for (const [n, d] of bars) { const k = n + '/' + d; if (runs.at(-1)?.k === k) runs.at(-1).c++; else runs.push({k, c: 1}); }
+  return runs.map(r => r.k + (r.c > 1 ? ' x' + r.c : '')).join(', ');
+}
+const niceName = (v, max) => typeof v === 'string' ? v.trim().slice(0, max).replace(/^__proto__$/, '') : '';
+function cleanSong(x) {
+  if (!x || typeof x.id !== 'string' || !/^[a-z0-9-]{1,60}$/.test(x.id) || !Array.isArray(x.sections)) return null;
+  const sections = x.sections.map(s => ({name: niceName(s?.name, 24), bpm: Math.round(num(s?.bpm, 20, 300, 120) * 10) / 10, bars: parseBars(s?.bars)})).filter(s => s.name && s.bars);
+  return sections.length ? {id: x.id, title: niceName(x.title, 80) || 'Song', sections} : null;
+}
+const packSong = s => ({id: s.id, title: s.title, sections: s.sections.map(x => ({name: x.name, bpm: x.bpm, bars: writeBars(x.bars)}))});
+const cleanSongs = list => (Array.isArray(list) ? list : []).map(cleanSong).filter(Boolean);
+// progress[song id][section name] is a list of [day, tempo], at most one per day, oldest first
+function cleanProgress(x) {
+  const o = {}; if (!x || typeof x !== 'object') return o;
+  for (const [id, names] of Object.entries(x)) { if (!/^[a-z0-9-]{1,60}$/.test(id) || !names || typeof names !== 'object') continue;
+    for (const [name, log] of Object.entries(names)) { if (!niceName(name, 24) || !Array.isArray(log)) continue;
+      const days = new Map(log.filter(e => Array.isArray(e) && /^\d{4}-\d\d-\d\d$/.test(e[0]) && num(e[1], 20, 300, null)).map(e => [e[0], Math.round(clamp(e[1], 20, 300) * 10) / 10]));
+      if (days.size) (o[id] ||= {})[name] = [...days].sort((a, b) => a[0] < b[0] ? -1 : 1); } }
+  return o;
+}
+const bandSongs = cleanSongs(BAND_SONGS.map(s => ({...s, sections: s.sections.map(([name, bpm, bars]) => ({name, bpm, bars}))})));
+let mySongs = cleanSongs(read(STORE_S)), progress = cleanProgress(read(STORE_G)); // mySongs: own songs, and band songs this player changed
+const songs = () => [...bandSongs.map(b => mySongs.find(m => m.id === b.id) || b), ...mySongs.filter(m => !bandSongs.some(b => b.id === m.id))];
+const song = () => { const all = songs(); return all.find(x => x.id === S.song) || all[0]; };
+const storeSongs = () => write(STORE_S, mySongs.map(packSong)), storeProgress = () => write(STORE_G, progress);
+
+const inSongs = () => S.mode === 'songs';
+let focus = 0, picked = new Set([0]), shown = {n: 4, d: 4}, barNow = -1; // the section and bar on screen
+const here = () => song().sections[Math.min(focus, song().sections.length - 1)];
+const N = () => inSongs() ? shown.n : S.n, D = () => inSongs() ? shown.d : S.d;
+
+const logOf = (id, name) => progress[id] && Object.hasOwn(progress[id], name) ? progress[id][name] : [];
+const savedTempo = name => logOf(song().id, name).at(-1)?.[1] ?? null;
+const goalOf = name => song().sections.find(s => s.name === name).bpm;
+const trial = new Map(), trialKey = name => song().id + ' ' + name; // tempos that are being tried but not saved
+const playTempo = s => trial.get(trialKey(s.name)) ?? savedTempo(s.name) ?? s.bpm;
+const T = () => inSongs() ? playTempo(here()) : S.bpm;
+
+const songMeter = (n, d) => (S.songMeters[song().id] ||= {})[n + '/' + d] ||= newMeter(n, d);
+const meter = () => inSongs() ? songMeter(shown.n, shown.d) : S.meters[S.n + '/' + S.d] ||= newMeter(S.n, S.d);
 const beatSeconds = () => 60 / S.bpm / S.unit * (4 / S.d);
 
 /* ------------------------------------------------------------------ *
- * 4. The metronome as a source for the engine
+ * 5. What the engine plays: the plain metronome, or a song
  * ------------------------------------------------------------------ */
+// The clicks inside one beat. b is the beat's level and sound.
+function clicks(info, b, silent) {
+  info.at = S.sub === 's' ? [0, S.swing / 100] : Array.from({length: +S.sub}, (_, i) => i / S.sub);
+  info.hits = info.at.map((_, i) => silent ? null : i ? (S.subVol ? {sound: S.sounds.sub, level: 'sub', gain: (S.subVol / 100) ** 1.5} : null)
+    : b.l ? {sound: b.s || (b.l === 3 ? S.sounds.accent : S.sounds.beat), level: b.l, gain: 1} : null);
+}
+const countClick = (info, beat) => { info.hits = [{sound: 'sticks', level: beat ? 2 : 3, gain: 1}]; };
+const silentPart = n => { const pos = n % (S.silent.play + S.silent.rest); return S.silent.on && pos >= S.silent.play ? `Silent bar ${pos - S.silent.play + 1} of ${S.silent.rest}` : ''; };
+
 const Metronome = {
   beat(bar, beat) {
-    const m = meter(), n = S.n, b = m.beats[beat], count = bar < S.countIn, cycle = S.silent.play + S.silent.rest;
-    const pos = (bar - S.countIn) % cycle, silent = !count && S.silent.on && pos >= S.silent.play;
-    const info = {beats: n, spb: beatSeconds, at: [0], hits: [null], kind: count ? 'count' : silent ? 'silent' : 'play',
-      text: count ? `Count-in, bar ${bar + 1} of ${S.countIn}` : silent ? `Silent bar ${pos - S.silent.play + 1} of ${S.silent.rest}` : `Bar ${bar - S.countIn + 1}`};
+    const count = bar < S.countIn, silent = count ? '' : silentPart(bar - S.countIn), b = meter().beats[beat];
+    const info = {beats: S.n, spb: beatSeconds, at: [0], hits: [null], kind: count ? 'count' : silent ? 'silent' : 'play',
+      text: count ? `Count-in, bar ${bar + 1} of ${S.countIn}` : silent || `Bar ${bar - S.countIn + 1}`};
     if (!b) return info;
-    if (count) { info.hits = [{sound: 'sticks', level: beat ? 2 : 3, gain: 1}]; return info; }
-    info.at = S.sub === 's' ? [0, S.swing / 100] : Array.from({length: +S.sub}, (_, i) => i / S.sub);
-    info.hits = info.at.map((_, i) => silent ? null : i ? (S.subVol ? {sound: S.sounds.sub, level: 'sub', gain: (S.subVol / 100) ** 1.5} : null)
-      : b.l ? {sound: b.s || (b.l === 3 ? S.sounds.accent : S.sounds.beat), level: b.l, gain: 1} : null);
+    if (count) countClick(info, beat); else clicks(info, b, silent);
+    return info;
+  }
+};
+
+const inPlay = i => S.scope === 'whole' || picked.has(i);
+const Practice = {
+  begin() {
+    this.count = S.countIn; this.seen = -1; this.played = 0; this.bar = 0; this.jump = null; this.over = false;
+    this.i = S.scope === 'several' ? Math.min(...picked) : focus;
+    // Count in with the section's most common bar, so that a section that opens with 2/4 still gets a full count.
+    const tally = {}; for (const b of song().sections[this.i].bars) tally[b.join('/')] = (tally[b.join('/')] || 0) + 1;
+    this.countBar = Object.entries(tally).sort((a, b) => b[1] - a[1])[0][0].split('/').map(Number);
+  },
+  following(i) {
+    const n = song().sections.length;
+    for (let j = i + 1; j < n; j++) if (inPlay(j)) return j;
+    if (S.loop[S.scope]) for (let j = 0; j < n; j++) if (inPlay(j)) return j;
+    return null;
+  },
+  advance() {
+    this.played++;
+    if (++this.bar < song().sections[this.i].bars.length) return;
+    const j = this.following(this.i); if (j == null) this.over = true; else { this.i = j; this.bar = 0; }
+  },
+  beat(bar, beat) {
+    if (bar !== this.seen) {
+      this.seen = bar;
+      if (bar >= this.count && this.jump != null) { this.i = this.jump; this.bar = 0; this.jump = null; if (bar > this.count) this.played++; }
+      else if (bar > this.count) this.advance();
+    }
+    if (this.over) return null;
+    const sec = song().sections[this.i], count = bar < this.count, [n, d] = count ? this.countBar : sec.bars[this.bar], silent = count ? '' : silentPart(this.played);
+    const after = this.bar >= sec.bars.length - 2 && !count ? this.following(this.i) : null, next = after != null && after !== this.i ? `, next ${song().sections[after].name}` : '';
+    const info = {beats: n, n, d, sec: this.i, bar: count ? -1 : this.bar, spb: () => 60 / playTempo(sec) * (4 / d), at: [0], hits: [null], kind: count ? 'count' : silent ? 'silent' : 'play',
+      text: count ? `Count-in, bar ${bar + 1} of ${this.count}` : (silent || `${sec.name}, bar ${this.bar + 1} of ${sec.bars.length}`) + next};
+    if (beat >= n) return info;
+    if (count) countClick(info, beat); else clicks(info, songMeter(n, d).beats[beat], silent);
     return info;
   }
 };
 
 /* ------------------------------------------------------------------ *
- * 5. Drawing the controls
+ * 6. Drawing the controls
  * ------------------------------------------------------------------ */
 const LEVELS = ['Mute', 'Soft', 'Normal', 'Accent'], COLORS = ['#ffffff', 'var(--yellow)', 'var(--orange)', 'var(--red)'];
 
@@ -563,13 +793,16 @@ function soundTile(id, on, pick) {
 let target = 'beat';
 const R = {
   tempo() {
-    const t = String(S.bpm); $('bpm').textContent = t; $('bpm').className = t.length > 3 ? 'long' : '';
+    const t = String(T()); $('bpm').textContent = t; $('bpm').className = t.length > 3 ? 'long' : '';
     $('cap').setAttribute('aria-label', `Tempo ${t}. Tap to type a tempo.`);
-    $('fader').value = S.bpm; $('turn').setAttribute('transform', `rotate(${S.bpm * 3.6 % 360} 160 160)`); R.info();
+    $('fader').value = T(); $('turn').setAttribute('transform', `rotate(${T() * 3.6 % 360} 160 160)`); R.info();
   },
-  info() { $('bigInfo').textContent = `${S.bpm} BPM, ${S.n}/${S.d}`; },
+  info() {
+    $('bigInfo').textContent = `${T()} BPM, ${N()}/${D()}`;
+    $('unitTag').innerHTML = notation(UNIT_NOTE[inSongs() ? 1 : S.unit]) + (inSongs() ? 'Goal ' + here().bpm : 'BPM');
+  },
   units() {
-    $('unitTag').innerHTML = notation(UNIT_NOTE[S.unit]) + 'BPM';
+    R.info();
     keepFocus($('units'), () => choices($('units'), UNITS.map(u => [u, notation(UNIT_NOTE[u]), UNIT_NAME[u] + ' note']), S.unit, u => { S.unit = u; changed('units'); }));
     $('unitHelp').textContent = `${UNIT_NAME[S.unit]} note = ${S.bpm}. ` + (S.unit === 1 ? 'MIDI files count the same way.' : 'MIDI files count quarter notes.');
   },
@@ -577,6 +810,7 @@ const R = {
     $('nOut').textContent = S.n; $('nMinus').disabled = S.n <= 1; $('nPlus').disabled = S.n >= 16;
     keepFocus($('dRow'), () => choices($('dRow'), DENOMS.map(d => [d, '/' + d, 'Beat value ' + d]), S.d, d => setSig(S.n, d)));
     keepFocus($('common'), () => choices($('common'), ['2/4','3/4','4/4','5/4','6/4','5/8','6/8','7/8','9/8','12/8'].map(s => [s, s]), S.n + '/' + S.d, s => setSig(...s.split('/').map(Number))));
+    if (inSongs()) return;
     const list = GROUPS[S.n], g = meter().groups.join('+');
     $('groupBox').hidden = !list; if (!list) return;
     const opts = [['', 'None'], ...list.map(x => [x, x])]; if (g && !list.includes(g)) opts.push([g, g]);
@@ -584,7 +818,7 @@ const R = {
     $('groupIn').placeholder = list[0]; $('groupIn').value = ''; $('groupErr').hidden = true;
   },
   subs() {
-    const base = {2: -1, 4: 0, 8: 1, 16: 2}[S.d], nm = i => NOTE_NAMES[Math.max(0, base + i)], one = S.d === 2 ? [{beams: 0, hollow: 1}] : [{beams: base}];
+    const base = {2: -1, 4: 0, 8: 1, 16: 2}[D()], nm = i => NOTE_NAMES[Math.max(0, base + i)], one = D() === 2 ? [{beams: 0, hollow: 1}] : [{beams: base}];
     const g = (n, i, o) => notation(Array.from({length: n}, () => ({beams: Math.max(0, base + i)})), {gap: n > 2 ? 10 : 13, ...o});
     const list = [['1', notation(one) + 'Off'], ['2', g(2, 1) + nm(1)], ['3', g(3, 1, {tuplet: '3'}) + 'Triplets'], ['4', g(4, 2) + nm(2)],
       ['s', notation([{beams: Math.max(0, base)}, {beams: base + 1}], {joined: false, tuplet: '3', gap: 15}) + 'Swing']];
@@ -601,7 +835,7 @@ const R = {
     $('vol').value = S.vol; $('volOut').textContent = S.vol; Engine.volume = (S.vol / 100) ** 1.6;
   },
   pads() {
-    const m = meter(), box = $('pads'), n = S.n, ends = new Set(); let at = 0;
+    const m = meter(), box = $('pads'), ends = new Set(); let at = 0;
     for (const g of m.groups) { at += g; ends.add(at - 1); }
     box.replaceChildren(...m.beats.map((b, i) => {
       const e = document.createElement('button'), what = LEVELS[b.l] + (b.s && b.l ? ', ' + soundName[b.s] : '');
@@ -612,7 +846,7 @@ const R = {
     $('bigLamps').replaceChildren(...m.beats.map(b => { const i = document.createElement('i'); i.style.setProperty('--c', b.l ? COLORS[b.l] : '#a9abaa'); return i; }));
   },
   lamps() {
-    const n = S.n, subs = S.sub === '1' ? [] : S.sub === 's' ? [S.swing / 100] : Array.from({length: S.sub - 1}, (_, i) => (i + 1) / S.sub);
+    const n = N(), subs = S.sub === '1' ? [] : S.sub === 's' ? [S.swing / 100] : Array.from({length: S.sub - 1}, (_, i) => (i + 1) / S.sub);
     const xy = p => { const a = p / n * TAU - Math.PI / 2; return `cx="${(160 + 144 * Math.cos(a)).toFixed(1)}" cy="${(160 + 144 * Math.sin(a)).toFixed(1)}"`; };
     let s = '';
     if (n * subs.length <= 48) for (let i = 0; i < n; i++) subs.forEach((p, k) => s += `<circle class="dot" data-k="${i}.${k + 1}" ${xy(i + p)} r="${n > 9 ? 2.2 : 3}"/>`);
@@ -634,20 +868,33 @@ const R = {
     }));
   },
   display() { $('flash').checked = S.flash; $('delay').value = S.delay; $('delayOut').textContent = S.delay + ' ms'; },
-  all() { for (const k of ['tempo', 'units', 'sig', 'subs', 'sounds', 'pads', 'practice', 'presets', 'display']) R[k](); }
+  all() {
+    if (inSongs()) { focus = Math.min(focus, song().sections.length - 1); if (barNow < 0 || !Engine.playing) shown = {n: here().bars[0][0], d: here().bars[0][1]}; }
+    for (const k of ['mode', 'tempo', 'units', 'sig', 'subs', 'sounds', 'pads', 'practice', 'presets', 'display']) R[k]();
+    if (inSongs()) { R.song(); R.mine(); R.section(); }
+  }
 };
 let lampEls = [];
 const TINT = ['#fff', '#ffe9a6', '#fdcf9f', '#f6aea7'];
 function paintLamp(e, i, on, blue) { const l = meter().beats[i]?.l ?? 0; e.classList.toggle('on', on); e.style.fill = on ? (blue ? 'var(--blue)' : l ? COLORS[l] : '#a9abaa') : TINT[l]; }
 function layoutPads() {
-  const box = $('pads'), max = Math.max(1, Math.floor((box.clientWidth + 6) / 56)), rows = Math.ceil(S.n / max), cols = Math.ceil(S.n / rows);
+  const box = $('pads'), max = Math.max(1, Math.floor((box.clientWidth + 6) / (inSongs() ? 52 : 56)));
+  // In a song the pads keep one size, although the bars differ in length.
+  const n = inSongs() ? Math.max(...song().sections.flatMap(s => s.bars.map(b => b[0]))) : S.n, rows = Math.ceil(n / max), cols = Math.ceil(n / rows);
   box.style.gridTemplateColumns = `repeat(${Math.max(cols, 2)},minmax(0,1fr))`; box.classList.toggle('many', rows > 1);
 }
 const padSize = new ResizeObserver(layoutPads); padSize.observe($('pads'));
 
 function changed(...parts) { for (const p of parts) R[p](); save(); }
-function setBpm(v) { S.bpm = clamp(Math.round(v * 10) / 10, 20, 300); R.tempo(); $('unitHelp').textContent = $('unitHelp').textContent.replace(/= [\d.]+\. /, `= ${S.bpm}. `); save(); }
-const nudge = by => setBpm(by > 0 ? Math.floor(S.bpm + by) : Math.ceil(S.bpm + by));
+function setBpm(v) {
+  v = clamp(Math.round(v * 10) / 10, 20, 300);
+  if (inSongs()) { // only a try: "Save" makes it the player's tempo
+    const {name, bpm} = here(), k = trialKey(name); if (v === (savedTempo(name) ?? bpm)) trial.delete(k); else trial.set(k, v);
+    R.tempo(); R.saveRow(); return;
+  }
+  S.bpm = v; R.tempo(); $('unitHelp').textContent = $('unitHelp').textContent.replace(/= [\d.]+\. /, `= ${S.bpm}. `); save();
+}
+const nudge = by => setBpm(by > 0 ? Math.floor(T() + by) : Math.ceil(T() + by));
 function setSig(n, d) {
   n = clamp(n, 1, 16); if (n === S.n && d === S.d) return;
   S.n = n; S.d = d; Engine.restartBar(); clearLights(); changed('sig', 'pads', 'subs', 'tempo');
@@ -655,7 +902,7 @@ function setSig(n, d) {
 function setGroups(g) { const m = meter(); m.groups = g; levelsFor(S.n, g).forEach((l, i) => m.beats[i].l = l); changed('sig', 'pads'); }
 
 /* ------------------------------------------------------------------ *
- * 6. Lights
+ * 7. Lights
  * ------------------------------------------------------------------ */
 let lit = null, last = null, lastFlash = 0;
 function clearLights() {
@@ -669,10 +916,10 @@ function status(text, blue) { if ($('status').textContent !== text) $('status').
 function light(ev) {
   const {info, beat, k} = ev, blue = info.kind !== 'play', dark = info.kind === 'silent' && !S.silLights;
   if (k) { if (!dark) { $('lamps').querySelector(`.dot[data-k="${beat}.${k}"]`)?.classList.add('on'); lit = lit || {}; } return; }
-  clearLights(); last = ev; status(info.text, blue);
+  clearLights(); if (info.sec != null) follow(info); last = ev; status(info.text, blue);
   $('pads').classList.toggle('count', info.kind === 'count');
   const num = $('bigNum'); num.textContent = dark ? '' : beat + 1; num.className = dark ? '' : info.kind === 'count' ? 'blue' : 'live';
-  if (dark || beat >= S.n) return;
+  if (dark || beat >= N()) return;
   lit = {beat}; paintLamp(lampEls[beat], beat, true, info.kind === 'count');
   const pad = $('pads').children[beat], big = $('bigLamps').children[beat], l = info.kind === 'count' ? 3 : meter().beats[beat].l;
   pad?.classList.add('on'); big?.classList.add('on');
@@ -687,7 +934,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 function frame() {
   if (!Engine.playing) return;
   const t = Engine.heard() - S.delay / 1000, q = Engine.shown;
-  while (q.length && q[0].time <= t) light(q.shift());
+  while (q.length && q[0].time <= t) { const ev = q.shift(); if (ev.end) return finish(); light(ev); }
   if (last && !calm.matches) {
     const dark = last.info.kind === 'silent' && !S.silLights, p = dark ? 0 : (last.beat + clamp((t - last.time) / last.spb, 0, 1)) / last.info.beats * 100;
     $('arc').setAttribute('stroke-dasharray', `${p.toFixed(2)} 100`);
@@ -696,7 +943,7 @@ function frame() {
 }
 
 /* ------------------------------------------------------------------ *
- * 7. Start, stop, tempo controls
+ * 8. Start, stop, tempo controls
  * ------------------------------------------------------------------ */
 let wakeLock = null, wanted = false;
 async function keepAwake(on) {
@@ -711,14 +958,15 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && En
 function buttons(on) { $('playText').textContent = $('bigPlay').textContent = on ? 'Stop' : 'Start'; $('playLed').classList.toggle('on', on); }
 async function toggle() {
   if (wanted) {
-    wanted = false; Engine.stop(); buttons(false); clearLights(); last = null; status('Ready'); $('pads').classList.remove('count');
-    $('arc').setAttribute('stroke-dasharray', '0 100'); $('bigNum').textContent = '1'; $('bigNum').className = ''; keepAwake(false); return;
+    wanted = false; Engine.stop(); buttons(false); clearLights(); last = null; $('pads').classList.remove('count');
+    $('arc').setAttribute('stroke-dasharray', '0 100'); $('bigNum').textContent = '1'; $('bigNum').className = ''; keepAwake(false); if (inSongs()) setFocus(focus); idle(); return;
   }
   wanted = true; buttons(true);
-  let ok = false; try { ok = await Engine.start(Metronome); } catch {}
-  if (ok) { requestAnimationFrame(frame); keepAwake(true); }
+  let ok = false; try { if (inSongs()) Practice.begin(); ok = await Engine.start(inSongs() ? Practice : Metronome); } catch {}
+  if (ok) { if (inSongs()) R.strip(); requestAnimationFrame(frame); keepAwake(true); }
   else if (wanted) { wanted = false; buttons(false); toast('The browser held back the sound. Press Start again.'); }
 }
+function finish() { toggle(); if (S.scope !== 'one') setFocus(S.scope === 'whole' ? 0 : Math.min(...picked)); }
 $('play').onclick = $('bigPlay').onclick = toggle;
 
 function holdable(id, by) {
@@ -734,15 +982,15 @@ $('scale').innerHTML = [50, 100, 150, 200, 250].map(v => `<i style="left:calc(12
 { // Knob: one full turn is 100 BPM
   const rim = $('rim'); let from, sum, base;
   const angle = e => { const r = rim.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
-  rim.addEventListener('pointerdown', e => { if (e.button) return; try { rim.setPointerCapture(e.pointerId); } catch {} from = angle(e); sum = 0; base = S.bpm; rim.classList.add('drag'); });
-  rim.addEventListener('pointermove', e => { if (from == null) return; const a = angle(e); sum += ((a - from + 540) % 360) - 180; from = a; const v = Math.round(base + sum / 3.6); if (v !== S.bpm) setBpm(v); });
+  rim.addEventListener('pointerdown', e => { if (e.button) return; try { rim.setPointerCapture(e.pointerId); } catch {} from = angle(e); sum = 0; base = T(); rim.classList.add('drag'); });
+  rim.addEventListener('pointermove', e => { if (from == null) return; const a = angle(e); sum += ((a - from + 540) % 360) - 180; from = a; const v = Math.round(base + sum / 3.6); if (v !== T()) setBpm(v); });
   for (const n of ['pointerup', 'pointercancel']) rim.addEventListener(n, () => { from = null; rim.classList.remove('drag'); });
   $('dial').addEventListener('wheel', e => { e.preventDefault(); if (e.deltaY) nudge(e.deltaY < 0 ? 1 : -1); }, {passive: false});
 }
 { // Type the tempo
   const i = $('bpmIn');
   const close = ok => { if (i.hidden) return; const v = parseFloat(i.value.replace(',', '.')); i.hidden = true; if (ok && isFinite(v)) setBpm(v); };
-  $('cap').onclick = () => { i.value = S.bpm; i.hidden = false; i.focus(); i.select(); };
+  $('cap').onclick = () => { i.value = T(); i.hidden = false; i.focus(); i.select(); };
   i.onblur = () => close(true); i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); close(true); $('cap').focus({preventScroll: true}); tabbing = false; } if (e.key === 'Escape') { close(false); $('cap').focus({preventScroll: true}); } };
 }
 let taps = [], tabbing = false;
@@ -751,14 +999,14 @@ function tap() {
   if (gap > 3000 || Math.abs(gap - mean) > mean * .35) taps = taps.length && gap <= 3000 ? [taps.at(-1)] : [];
   taps.push(now); if (taps.length > 9) taps.shift();
   if (taps.length > 1) setBpm(Math.round(60000 * (taps.length - 1) / (taps.at(-1) - taps[0]))); else if (!Engine.playing) status('Keep tapping');
-  if (taps.length === 2 && !Engine.playing) status('Ready');
+  if (taps.length === 2 && !Engine.playing) idle();
   $('tapLed').classList.add('on'); setTimeout(() => $('tapLed').classList.remove('on'), 110);
 }
 $('tap').addEventListener('pointerdown', e => { if (!e.button) tap(); });
 $('tap').addEventListener('click', e => { if (!e.detail) tap(); });
 
 /* ------------------------------------------------------------------ *
- * 8. Beats
+ * 8b. Beats
  * ------------------------------------------------------------------ */
 {
   let hold, held = false, at;
@@ -789,11 +1037,203 @@ let openedAt = 0;
 function editBeat(i) { editing = i; drawEditor(); openedAt = performance.now(); $('beatDlg').showModal(); }
 $('beatDefault').onclick = () => { meter().beats[editing].s = null; changed('pads'); drawEditor(); hear(editing); };
 $('beatDone').onclick = () => $('beatDlg').close();
-{ let down = false; const d = $('beatDlg'); d.addEventListener('pointerdown', e => down = e.target === d && performance.now() - openedAt > 400); d.addEventListener('click', e => { if (down && e.target === d) d.close(); down = false; }); }
-$('resetBeats').onclick = () => { const key = S.n + '/' + S.d, was = copy(meter()); S.meters[key] = newMeter(S.n, S.d, was.groups); changed('sig', 'pads'); toast('Beats reset', () => { S.meters[key] = was; changed('sig', 'pads'); }); };
+for (const d of [$('beatDlg'), $('songDlg')]) { let down = false; d.addEventListener('pointerdown', e => down = e.target === d && performance.now() - openedAt > 400); d.addEventListener('click', e => { if (down && e.target === d) d.close(); down = false; }); }
+$('resetBeats').onclick = () => { const n = N(), d = D(), key = n + '/' + d, was = copy(meter()), all = inSongs() ? S.songMeters[song().id] : S.meters; all[key] = newMeter(n, d, was.groups); changed('sig', 'pads'); toast(inSongs() ? `Beats reset for ${key} bars` : 'Beats reset', () => { all[key] = was; changed('sig', 'pads'); }); };
 
 /* ------------------------------------------------------------------ *
- * 9. Settings
+ * 9. Songs on screen
+ * ------------------------------------------------------------------ */
+const uniqueNames = s => [...new Set(s.sections.map(x => x.name))];
+const minutes = s => { const t = Math.floor(s.sections.reduce((a, x) => a + x.bars.reduce((q, [n, d]) => q + n * 4 / d, 0) * 60 / x.bpm, 0)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const goalText = s => { const g = s.sections.map(x => x.bpm), a = Math.min(...g), b = Math.max(...g); return a === b ? `${a} BPM` : `${a}–${b} BPM`; };
+function standing(s) {
+  const names = uniqueNames(s), done = names.map(n => [logOf(s.id, n).at(-1)?.[1], s.sections.find(x => x.name === n).bpm]).filter(x => x[0]);
+  return {all: names.length, saved: done.length, share: done.length ? Math.round(done.reduce((a, [t, g]) => a + Math.min(1, t / g), 0) / done.length * 100) : 0};
+}
+const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'); };
+const dayText = (day, year) => new Date(day + 'T12:00').toLocaleDateString('en-GB', {day: 'numeric', month: 'short', ...(year && {year: 'numeric'})});
+const share = name => { const t = savedTempo(name); return t ? Math.min(100, t / goalOf(name) * 100) : 0; };
+
+Object.assign(R, {
+  mode() {
+    const on = inSongs(); document.body.classList.toggle('songs', on);
+    $('tabMetro').setAttribute('aria-pressed', !on); $('tabSongs').setAttribute('aria-pressed', on);
+    document.querySelectorAll('[data-in]').forEach(e => e.hidden = (e.dataset.in === 'songs') !== on);
+  },
+  song() {
+    const s = song(); $('songTitle').textContent = s.title; $('songMeta').textContent = `${goalText(s)}, ${s.sections.length} ${s.sections.length === 1 ? 'section' : 'sections'}, ${minutes(s)}`;
+    keepFocus($('scopes'), () => choices($('scopes'), [['one', 'One', 'One section'], ['several', 'Several', 'Several sections'], ['whole', 'Whole song']], S.scope, setScope));
+    $('repeat').setAttribute('aria-pressed', S.loop[S.scope]);
+    let at = 1;
+    keepFocus($('strip'), () => $('strip').replaceChildren(...s.sections.map((x, i) => {
+      const b = document.createElement('button'), n = document.createElement('b'), t = savedTempo(x.name); b.type = 'button'; b.className = 'blk'; b.dataset.v = i; n.textContent = x.name;
+      b.style.setProperty('--bars', x.bars.length); b.style.setProperty('--f', share(x.name) + '%'); b.append(n, document.createElement('i')); b.onclick = () => choose(i);
+      b.setAttribute('aria-label', `${x.name}, bars ${at} to ${at + x.bars.length - 1}, ${t ? `saved at ${t} of ${x.bpm}` : 'no saved tempo'}`); at += x.bars.length; return b;
+    })));
+    R.strip();
+  },
+  strip() {
+    const live = Engine.playing, wait = live ? Practice.jump : null;
+    [...$('strip').children].forEach((b, i) => {
+      b.setAttribute('aria-pressed', S.scope === 'whole' ? i === focus : picked.has(i)); b.classList.toggle('live', live && i === focus); b.classList.toggle('next', wait === i);
+    });
+    const b = $('strip').children[focus], box = $('strip'); if (!b) return;
+    if (live) b.lastChild.style.left = Math.max(0, barNow) / here().bars.length * 100 + '%';
+    if (b.offsetLeft < box.scrollLeft || b.offsetLeft + b.offsetWidth > box.scrollLeft + box.clientWidth) box.scrollTo({left: b.offsetLeft - 40, behavior: calm.matches ? 'auto' : 'smooth'});
+  },
+  barMap() {
+    $('barMap').replaceChildren(...here().bars.map(([n, d]) => { const e = document.createElement('span'); e.textContent = n + '/' + d; return e; })); R.barNow();
+  },
+  barNow() { [...$('barMap').children].forEach((e, i) => e.classList.toggle('on', Engine.playing && i === barNow)); },
+  saveRow() {
+    const name = here().name, t = T(), was = savedTempo(name);
+    $('saveText').textContent = was ? `Your tempo for ${name}: ${was}` : `No saved tempo for ${name} yet`;
+    $('backBtn').hidden = t === (was ?? goalOf(name)); $('backBtn').textContent = 'Back to ' + (was ?? goalOf(name));
+    $('saveBtn').disabled = was === t; $('saveBtn').textContent = was === t ? 'Saved' : 'Save ' + t;
+  },
+  mine() {
+    const s = song(), st = standing(s);
+    $('mineText').textContent = st.saved ? `${st.saved} of ${st.all} sections saved. These are at ${st.share}% of the goal on average.` : 'Nothing saved yet. Each section plays at the goal tempo until you save your own.';
+    keepFocus($('mine'), () => $('mine').replaceChildren(...uniqueNames(s).map(name => {
+      const b = document.createElement('button'), n = document.createElement('b'), i = document.createElement('i'), v = document.createElement('span'), t = savedTempo(name);
+      b.type = 'button'; b.className = 'mine'; b.dataset.v = name; n.textContent = name; i.style.setProperty('--f', share(name) + '%'); v.textContent = t ? `${t} of ${goalOf(name)}` : `Goal ${goalOf(name)}`;
+      b.setAttribute('aria-current', name === here().name); b.append(n, i, v);
+      b.onclick = () => { if (S.scope !== 'one') setScope('one'); choose(s.sections.findIndex(x => x.name === name)); }; return b;
+    })));
+  },
+  log() {
+    const name = here().name, log = logOf(song().id, name), goal = goalOf(name), box = $('chart'); $('hLog').textContent = 'Progress in ' + name; $('logBox').hidden = !log.length;
+    if (!log.length) { const p = document.createElement('p'); p.className = 'dim'; p.textContent = 'Save a tempo to start the history. Each day keeps the last tempo you saved.'; box.replaceChildren(p); $('logTable').replaceChildren(); return; }
+    drawLog(box, log, goal);
+    $('logTable').replaceChildren(...[...log].reverse().map(([day, t]) => {
+      const tr = document.createElement('tr'), a = tr.insertCell(), b = tr.insertCell(), c = tr.insertCell(), x = document.createElement('button'); a.textContent = dayText(day, true); b.textContent = t + ' BPM';
+      x.type = 'button'; x.className = 'link'; x.textContent = 'Delete'; x.setAttribute('aria-label', `Delete ${dayText(day, true)}`);
+      x.onclick = () => changeProgress(p => { p[song().id][name] = log.filter(e => e[0] !== day); if (!p[song().id][name].length) delete p[song().id][name]; }, `Deleted ${t} BPM`); c.append(x); return tr;
+    }));
+  },
+  section() { R.tempo(); R.saveRow(); R.barMap(); R.strip(); R.log(); [...$('mine').children].forEach(b => b.setAttribute('aria-current', b.dataset.v === here().name)); }
+});
+
+// One line for one section: tempo by day, with the goal as a dashed line.
+function drawLog(box, log, goal) {
+  const W = box.clientWidth || 320, H = 190, L = 34, Rt = 12, Tp = 24, B = 26, v = log.map(e => e[1]), time = d => new Date(d + 'T12:00').getTime();
+  const lo = Math.max(0, Math.floor((Math.min(...v, goal) - 8) / 10) * 10), hi = Math.ceil((Math.max(...v, goal) + 4) / 10) * 10, a = time(log[0][0]), z = time(log.at(-1)[0]);
+  const x = d => z > a ? L + 10 + (time(d) - a) / (z - a) * (W - L - Rt - 28) : L + (W - L - Rt) / 2, y = t => Tp + (hi - t) / (hi - lo) * (H - Tp - B), step = Math.max(10, Math.ceil((hi - lo) / 3 / 10) * 10);
+  let s = ''; for (let t = lo; t <= hi; t += step) s += `<path d="M${L} ${y(t)}H${W - Rt}" stroke="#e1e2e0"/><text x="${L - 6}" y="${y(t) + 5}" text-anchor="end">${t}</text>`;
+  s += `<path d="M${L} ${y(goal)}H${W - Rt}" stroke="#565a5d" stroke-width="1.5" stroke-dasharray="5 4"/><text class="val" x="${L + 4}" y="${y(goal) - 7}">Goal ${goal}</text>`;
+  s += `<path d="${log.map((e, i) => (i ? 'L' : 'M') + x(e[0]).toFixed(1) + ' ' + y(e[1]).toFixed(1)).join('')}" fill="none" stroke="#1f8a5b" stroke-width="2" stroke-linejoin="round"/>`;
+  log.forEach(e => s += `<circle cx="${x(e[0])}" cy="${y(e[1])}" r="5" fill="#1f8a5b" stroke="#fff" stroke-width="2"/>`);
+  const e = log.at(-1), far = Math.abs(e[1] - goal) / (hi - lo) * (H - Tp - B); if (far > 24) s += `<text class="val" x="${Math.min(W - Rt, x(e[0]) + 6)}" y="${y(e[1]) + (log.length > 1 && log.at(-2)[1] > e[1] ? 20 : -10)}" text-anchor="end">${e[1]}</text>`;
+  s += z > a ? `<text x="${x(log[0][0])}" y="${H - 6}">${dayText(log[0][0])}</text><text x="${W - Rt}" y="${H - 6}" text-anchor="end">${dayText(e[0])}</text>` : `<text x="${x(e[0])}" y="${H - 6}" text-anchor="middle">${dayText(e[0])}</text>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${s}</svg><div class="tip" hidden></div>`;
+  box.firstChild.setAttribute('aria-label', `Saved tempo from ${dayText(log[0][0])} to ${dayText(e[0])}, now ${e[1]} of ${goal} BPM`);
+  const tip = box.lastChild, svg = box.firstChild;
+  svg.onpointermove = svg.onpointerdown = ev => { const px = ev.clientX - svg.getBoundingClientRect().left, n = log.reduce((p, q) => Math.abs(x(q[0]) - px) < Math.abs(x(p[0]) - px) ? q : p); tip.textContent = `${dayText(n[0])}: ${n[1]} BPM`; tip.hidden = false; tip.style.top = Math.max(26, y(n[1]) - 12) + 'px'; tip.style.left = clamp(x(n[0]), 62, W - 62) + 'px'; };
+  svg.onpointerleave = () => tip.hidden = true;
+}
+let chartWidth = 0;
+const chartSize = new ResizeObserver(() => { const w = $('chart').clientWidth; if (inSongs() && w && w !== chartWidth) { chartWidth = w; R.log(); } }); chartSize.observe($('chart'));
+
+// What Start will do, in words
+function idle() {
+  if (!inSongs()) return status('Ready');
+  const s = song().sections; status(S.scope === 'whole' ? `Starts at ${s[focus].name}` : S.scope === 'one' ? `Plays ${s[focus].name}, ${s[focus].bars.length} ${s[focus].bars.length === 1 ? 'bar' : 'bars'}` : `Plays ${picked.size} ${picked.size === 1 ? 'section' : 'sections'}`);
+}
+function showMeter(n, d) { const newD = d !== shown.d, same = !newD && n === shown.n; shown = {n, d}; if (!same) R.pads(); if (newD) R.subs(); }
+function setFocus(i) { focus = clamp(i, 0, song().sections.length - 1); barNow = -1; clearLights(); showMeter(...here().bars[0]); R.section(); if (!Engine.playing) idle(); }
+function choose(i) {
+  if (S.scope === 'several') { if (picked.has(i)) { if (picked.size > 1) picked.delete(i); } else picked.add(i); }
+  else { picked = new Set([i]); if (Engine.playing) Practice.jump = i; }
+  if (Engine.playing) R.strip(); else setFocus(i);
+}
+function setScope(v) {
+  if (v === 'one' || (v === 'several' && !picked.size)) picked = new Set([focus]);
+  S.scope = v; save(); R.song(); if (!Engine.playing) idle();
+}
+$('repeat').onclick = () => { S.loop[S.scope] = !S.loop[S.scope]; $('repeat').setAttribute('aria-pressed', S.loop[S.scope]); save(); };
+
+// Keeps what is on screen in step with the bar you hear
+function follow(info) {
+  barNow = info.bar;
+  if (info.sec !== focus) { focus = info.sec; R.section(); } else { R.strip(); R.barNow(); }
+  showMeter(info.n, info.d);
+}
+
+function changeProgress(change, message) {
+  const was = copy(progress); change(progress); storeProgress(); const show = () => { R.song(); R.saveRow(); R.mine(); R.log(); R.tempo(); };
+  show(); toast(message, () => { progress = was; storeProgress(); show(); });
+}
+$('saveBtn').onclick = () => {
+  const {name} = here(), t = T(), id = song().id, day = today();
+  changeProgress(p => { const log = (p[id] ||= {})[name] ||= []; if (log.at(-1)?.[0] === day) log.pop(); log.push([day, t]); trial.delete(trialKey(name)); }, t >= goalOf(name) ? `Saved ${t} BPM. ${name} is at the goal tempo.` : `Saved ${t} BPM for ${name}`);
+};
+$('backBtn').onclick = () => { trial.delete(trialKey(here().name)); R.tempo(); R.saveRow(); };
+
+function setMode(m) { if (m === S.mode) return; if (wanted) toggle(); S.mode = m; save(); shown = {n: 0, d: 0}; R.all(); idle(); }
+$('tabMetro').onclick = () => setMode('metronome'); $('tabSongs').onclick = () => setMode('songs');
+function openSong(id) { if (wanted) toggle(); S.song = id; save(); focus = 0; picked = new Set([0]); shown = {n: 0, d: 0}; R.all(); idle(); }
+
+// On a computer the song sits above the settings, on a phone above the knob.
+const wide = matchMedia('(min-width:900px)');
+const place = () => wide.matches ? $('set').prepend($('songbar')) : document.querySelector('.unit .top').after($('songbar'));
+wide.addEventListener('change', place); place();
+
+/* ------------------------------------------------------------------ *
+ * 10. Song list and editor
+ * ------------------------------------------------------------------ */
+function drawSongs() {
+  $('songs').replaceChildren(...songs().map(s => {
+    const li = document.createElement('li'), b = document.createElement('button'), e = document.createElement('button'), n = document.createElement('b'), m = document.createElement('span'), st = standing(s);
+    b.type = e.type = 'button'; b.className = 'load'; n.textContent = s.title; m.className = 'dim'; const band = bandSongs.some(x => x.id === s.id), mine = mySongs.some(x => x.id === s.id);
+    m.textContent = `${goalText(s)}, ${st.saved ? `${st.saved} of ${st.all} sections saved, at ${st.share}%` : 'no saved tempos'}${mine ? band ? ', changed by you' : ', your song' : ''}`;
+    b.append(n, m); b.onclick = () => { openSong(s.id); $('songDlg').close(); }; e.className = 'link'; e.textContent = 'Edit'; e.setAttribute('aria-label', 'Edit ' + s.title); e.onclick = () => editSong(s); li.append(b, e); return li;
+  }));
+}
+$('songList').onclick = () => { drawSongs(); $('songDlg').showModal(); };
+$('songDone').onclick = () => $('songDlg').close();
+$('addSong').onclick = () => editSong(null);
+
+const ICON = {up: 'M10 16V4M5 9l5-5 5 5', down: 'M10 4v12M5 11l5 5 5-5', copy: 'M7 7h10v10H7zM13 7V3H3v10h4', del: 'M5 5l10 10M15 5L5 15'};
+let edited = null;
+function editRow(s = {name: '', bpm: 120, bars: '4/4 x8'}, orig = '') {
+  const e = document.createElement('div'); e.className = 'er'; e.dataset.orig = orig;
+  e.innerHTML = `<input class="field nm" maxlength="24" autocomplete="off" aria-label="Section name" placeholder="Name"><input class="field tp" inputmode="decimal" autocomplete="off" aria-label="Goal tempo" placeholder="BPM"><input class="field br" autocomplete="off" aria-label="Bars" placeholder="4/4 x8"><div>${[['up', 'Move up'], ['down', 'Move down'], ['copy', 'Copy section'], ['del', 'Delete section']].map(([k, l]) => `<button type="button" data-do="${k}" aria-label="${l}" title="${l}"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="${ICON[k]}"/></svg></button>`).join('')}</div>`;
+  e.querySelector('.nm').value = s.name; e.querySelector('.tp').value = s.bpm; e.querySelector('.br').value = s.bars; return e;
+}
+const rowOf = e => ({name: e.querySelector('.nm').value.trim(), bpm: parseFloat(e.querySelector('.tp').value.replace(',', '.')), bars: e.querySelector('.br').value.trim()});
+function editSong(s) {
+  if (wanted) toggle(); edited = s; const band = s && bandSongs.some(x => x.id === s.id), mine = s && mySongs.some(x => x.id === s.id);
+  $('editTitle').textContent = s ? 'Edit song' : 'Add a song'; $('edName').value = s ? s.title : ''; $('edErr').hidden = true; $('edReset').hidden = !(band && mine); $('edDelete').hidden = !s || band;
+  $('edRows').replaceChildren(...(s ? packSong(s).sections.map(x => editRow(x, x.name)) : [editRow()])); $('editDlg').showModal(); $('editDlg').scrollTop = 0; if (!s) $('edName').focus();
+}
+$('edAdd').onclick = () => { const last = $('edRows').lastElementChild, e = editRow({name: '', bpm: last ? rowOf(last).bpm || 120 : 120, bars: '4/4 x8'}); $('edRows').append(e); e.querySelector('.nm').focus(); };
+$('edRows').onclick = ev => {
+  const b = ev.target.closest('[data-do]'); if (!b) return; const e = b.closest('.er'), k = b.dataset.do;
+  if (k === 'up') e.previousElementSibling?.before(e); if (k === 'down') e.nextElementSibling?.after(e); if (k === 'copy') e.after(editRow({...rowOf(e), bpm: rowOf(e).bpm || 120}, e.dataset.orig)); if (k === 'del') e.remove(); else b.focus();
+};
+$('edCancel').onclick = () => $('editDlg').close();
+$('editForm').onsubmit = ev => {
+  ev.preventDefault(); const rows = [...$('edRows').children], bad = (e, field, text) => { $('edErr').textContent = text; $('edErr').hidden = false; if (field) { const f = e.querySelector(field); f.classList.add('bad'); f.focus(); } };
+  rows.forEach(e => e.querySelectorAll('.bad').forEach(f => f.classList.remove('bad')));
+  const title = $('edName').value.trim(); if (!title) { bad(null, null, 'Give the song a title.'); return $('edName').focus(); }
+  if (!rows.length) return bad(null, null, 'Add at least one section.');
+  for (const e of rows) {
+    const x = rowOf(e); if (!niceName(x.name, 24)) return bad(e, '.nm', 'Give every section a name.');
+    if (!(x.bpm >= 20 && x.bpm <= 300)) return bad(e, '.tp', `Give ${x.name} a goal tempo from 20 to 300.`);
+    if (!parseBars(x.bars)) return bad(e, '.br', `The bars of ${x.name} don't fit. Write them like 4/4 x8 or 2/4, 4/4 x2.`);
+  }
+  const wasSongs = mySongs, wasProgress = copy(progress), id = edited ? edited.id : 'my-' + Date.now().toString(36), s = cleanSong({id, title, sections: rows.map(rowOf)}), names = new Set(s.sections.map(x => x.name));
+  // A renamed section keeps its saved tempos. The old name keeps them too, for "Back to the band's version".
+  for (const e of rows) { const from = e.dataset.orig, to = rowOf(e).name, p = progress[id]; if (from && from !== to && !names.has(from) && p && Object.hasOwn(p, from) && !Object.hasOwn(p, to)) p[to] = [...p[from]]; }
+  const band = bandSongs.find(x => x.id === id), same = band && JSON.stringify(packSong(band)) === JSON.stringify(packSong(s));
+  mySongs = [...mySongs.filter(x => x.id !== id), ...(same ? [] : [s])]; storeSongs(); storeProgress(); $('editDlg').close(); openSong(id); drawSongs(); $('songDlg').close();
+  toast(`Saved ${title}`, () => { mySongs = wasSongs; progress = wasProgress; storeSongs(); storeProgress(); openSong(song().id); });
+};
+function dropMine(message) { const was = mySongs, id = edited.id; mySongs = mySongs.filter(x => x.id !== id); storeSongs(); $('editDlg').close(); openSong(song().id); drawSongs(); toast(message, () => { mySongs = was; storeSongs(); openSong(id); drawSongs(); }); }
+$('edReset').onclick = () => dropMine("Back to the band's version"); $('edDelete').onclick = () => dropMine(`Deleted ${edited.title}`);
+
+/* ------------------------------------------------------------------ *
+ * 11. Settings
  * ------------------------------------------------------------------ */
 $('nMinus').onclick = () => setSig(S.n - 1, S.d); $('nPlus').onclick = () => setSig(S.n + 1, S.d);
 $('groupIn').onchange = () => {
@@ -814,21 +1254,21 @@ $('delay').oninput = e => { S.delay = +e.target.value; $('delayOut').textContent
 
 // Presets keep what you hear. Volume, flash and light delay belong to the device, so they stay as they are.
 function storePresets() { write(STORE_P, presets); R.presets(); }
-function snapshot() { const s = copy(S), key = S.n + '/' + S.d; s.meters = {[key]: copy(meter())}; return s; }
+function snapshot() { const s = copy(S), key = S.n + '/' + S.d; s.meters = {[key]: copy(meter())}; for (const k of ['mode', 'song', 'scope', 'loop', 'songMeters']) delete s[k]; return s; }
 $('saveForm').onsubmit = e => {
   e.preventDefault(); const f = $('presetName'), name = f.value.trim() || `${S.n}/${S.d} at ${S.bpm}`, was = [...presets], i = presets.findIndex(p => p.name.toLowerCase() === name.toLowerCase()), p = {name, set: snapshot()};
   if (i < 0) presets.push(p); else presets[i] = p;
   storePresets(); f.value = ''; f.blur(); toast(i < 0 ? `Saved ${name}` : `Replaced ${name}`, i < 0 ? null : () => { presets = was; storePresets(); });
 };
 function loadPreset(p) {
-  const s = clean(copy(p.set)), keep = {vol: S.vol, flash: S.flash, delay: S.delay, silLights: S.silLights}, was = copy(S);
+  const s = clean(copy(p.set)), keep = {vol: S.vol, flash: S.flash, delay: S.delay, silLights: S.silLights, mode: S.mode, song: S.song, scope: S.scope, loop: S.loop, songMeters: S.songMeters}, was = copy(S);
   const go = x => { const sig = S.n + '/' + S.d; S = x; if (sig !== S.n + '/' + S.d) Engine.restartBar(); clearLights(); R.all(); save(); };
   go({...s, ...keep, meters: {...S.meters, ...s.meters}}); toast(`Loaded ${p.name}`, () => go(was));
 }
 
 $('backup').onclick = () => {
-  const d = new Date(), day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-');
-  const url = URL.createObjectURL(new Blob([JSON.stringify({app: 'band-metronome', version: 1, settings: S, presets}, null, 1)], {type: 'application/json'}));
+  const day = today();
+  const url = URL.createObjectURL(new Blob([JSON.stringify({app: 'band-metronome', version: 2, settings: S, presets, songs: mySongs.map(packSong), progress}, null, 1)], {type: 'application/json'}));
   const a = document.createElement('a'); a.href = url; a.download = `metronome-backup-${day}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 20000);
 };
 $('restore').onclick = () => $('file').click();
@@ -836,10 +1276,15 @@ $('file').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   let x; try { x = JSON.parse(await f.text()); } catch {}
   if (x?.app !== 'band-metronome') return toast('That file is not a metronome backup.');
-  const wasS = copy(S), wasP = [...presets], sig = S.n + '/' + S.d; S = clean(x.settings);
+  if (wanted) toggle();
+  const wasS = copy(S), wasP = [...presets], wasM = mySongs, wasG = copy(progress); S = clean(x.settings);
+  const got = cleanSongs(x.songs); mySongs = [...mySongs.filter(m => !got.some(g => g.id === m.id)), ...got];
+  // Histories are joined. Where both have the same day, the backup counts.
+  const join = cleanProgress(x.progress); for (const id in join) for (const name in join[id]) join[id][name] = [...logOf(id, name), ...join[id][name]];
+  progress = cleanProgress(Object.fromEntries([...new Set([...Object.keys(progress), ...Object.keys(join)])].map(id => [id, {...progress[id], ...join[id]}])));
   for (const p of cleanPresets(x.presets)) { const i = presets.findIndex(q => q.name.toLowerCase() === p.name.toLowerCase()); if (i < 0) presets.push(p); else presets[i] = p; }
-  if (sig !== S.n + '/' + S.d) Engine.restartBar(); clearLights(); R.all(); storePresets(); save();
-  toast('Backup loaded', () => { S = wasS; presets = wasP; Engine.restartBar(); clearLights(); R.all(); storePresets(); save(); });
+  const show = () => { trial.clear(); focus = 0; picked = new Set([0]); barNow = -1; R.all(); idle(); storePresets(); storeSongs(); storeProgress(); save(); };
+  show(); toast('Backup loaded', () => { if (wanted) toggle(); S = wasS; presets = wasP; mySongs = wasM; progress = wasG; show(); });
 };
 
 let toastTimer;
@@ -849,7 +1294,7 @@ function toast(text, undo) {
 }
 
 /* ------------------------------------------------------------------ *
- * 10. Big view and keyboard
+ * 12. Big view and keyboard
  * ------------------------------------------------------------------ */
 function big(on) {
   $('big').hidden = !on; document.querySelector('main').inert = on; document.body.style.overflow = on ? 'hidden' : '';
@@ -862,17 +1307,20 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 // After a mouse click, Space starts and stops. After Tab, it presses the focused button as usual.
 addEventListener('keydown', e => { if (e.key === 'Tab') tabbing = true; }, true); addEventListener('pointerdown', () => tabbing = false, true);
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || $('beatDlg').open || e.target.matches('input:not([type=range]):not([type=checkbox])')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || e.target.matches('input:not([type=range]):not([type=checkbox])')) return;
   const onControl = tabbing && e.target.matches('button,input');
   if (e.key === ' ') { if (onControl) return; e.preventDefault(); if (!e.repeat) toggle(); }
   else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { if (tabbing && e.target.matches('input[type=range]')) return; e.preventDefault(); nudge((e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1)); }
+  else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && inSongs() && S.scope !== 'several' && !(tabbing && e.target.matches('input[type=range]'))) {
+    e.preventDefault(); const from = Engine.playing && Practice.jump != null ? Practice.jump : focus, to = clamp(from + (e.key === 'ArrowLeft' ? -1 : 1), 0, song().sections.length - 1); if (to !== from) choose(to);
+  }
   else if (e.key.toLowerCase() === 't') { if (!e.repeat) tap(); }
   else if (e.key.toLowerCase() === 'b') big($('big').hidden);
   else if (e.key === 'Escape' && !$('big').hidden) big(false);
 });
 addEventListener('keyup', e => { if (e.key === ' ' && !tabbing && e.target.matches('button')) e.preventDefault(); });
 
-R.all(); if (!canStore) storeNote();
+R.all(); idle(); if (!canStore) storeNote();
 }
 </script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
