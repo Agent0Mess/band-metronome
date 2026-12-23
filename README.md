@@ -10,9 +10,9 @@ A metronome and practice app for our band. It runs in the browser on phones, tab
 
 **Songs** has the band's songs with all sections and time signatures. Play one section, several or the whole song. Try a tempo, then save it once you can play it cleanly. Sections with the same name share one tempo. Players can change songs or add their own, which only affects their own copy.
 
-**Instruments:** import the MIDI file of a song to play along with drums, guitars and bass, each with on/off, solo and volume. The file stays on the player's device. A file that the app doesn't know becomes a new song, with sections from its markers.
+**Instruments and tabs:** import the MuseScore file (`.mscz`) of a song to play along with the other instruments, each with on/off, solo and volume. The tab view shows frets, rhythm and drum tabs with section labels, and a marker follows the click. MIDI files work too, without tabs. The files stay on the player's device. A file that the app doesn't know becomes a new song.
 
-Tempos, songs, MIDI files, settings and presets stay on each player's device. "Save backup" and "Load backup" move them to another device or version.
+Tempos, songs, scores, settings and presets stay on each player's device. "Save backup" and "Load backup" move them to another device or version.
 
 ## Change it
 
@@ -29,13 +29,14 @@ Edit `src/metronome.html`, then run `python3 build.py`. It needs Python 3 and no
 | `standalone/Band Metronome.html` | Single file to share, built |
 | `sw.js`, `manifest.webmanifest`, icons | Offline use and the Home Screen icon |
 
-MIDI files don't belong in this repository, because it is public. `.gitignore` leaves them out.
+MuseScore and MIDI files don't belong in this repository, because it is public. `.gitignore` leaves them out.
 
 ## Next steps
 
 - [x] Metronome
 - [x] Practice mode with sections, tempos and progress
 - [x] MIDI import with instruments, sections and loops
+- [x] MuseScore import with tab view
 - [ ] More songs
 
 ## Credits

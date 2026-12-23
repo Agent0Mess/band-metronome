@@ -1,5 +1,5 @@
 // The band's songs. Each section: name, goal tempo in quarter notes per minute, bars.
-// Bars are written like "4/4 x8" or "2/4, 4/4 x2". Sections with the same name share one saved tempo.
+// Bars are written like "4/4 x8" or "2/4, 4/4 x2". "@146 4/4" is a bar where the tempo changes to 146. Sections with the same name share one saved tempo.
 // Keep each id as it is: every player's saved tempos belong to it.
 const BAND_SONGS = [
   {
@@ -22,6 +22,48 @@ const BAND_SONGS = [
       ["A", 176, "4/4, 5/4, 4/4, 5/4, 4/4, 5/4, 4/4 x3"],
       ["F1", 176, "4/4 x5, 6/4 x2, 3/4 x8"],
       ["F2", 176, "3/4 x4, 4/4, 3/4 x4, 4/4, 3/4 x4, 4/4, 3/4 x9"]
+    ]
+  },
+  {
+    id: "fundamental-terms",
+    title: "Fundamental Terms",
+    sections: [
+      ["A1", 192, "4/4 x4"],
+      ["A2", 192, "4/4 x4"],
+      ["B1", 192, "4/4 x14"],
+      ["B2", 192, "4/4 x12"],
+      ["C1", 192, "4/4 x8"],
+      ["B3", 192, "4/4 x8"],
+      ["C2", 192, "4/4 x10"],
+      ["B1 (Reprise)", 192, "4/4 x14"],
+      ["D1", 192, "4/4 x2, 3/4 x2, 4/4 x2, 3/4 x2, 4/4 x2, 3/4 x2"],
+      ["E1", 192, "4/4 x4"],
+      ["F1", 192, "4/4 x2, 3/4 x2, 4/4 x2, 3/4 x2, 4/4 x4, 3/4 x2"],
+      ["F2", 192, "4/4 x2, 3/4 x2, 4/4 x5"],
+      ["E2", 192, "4/4, 2/4, 4/4, 2/4, 4/4 x3, 2/4, 4/4, 2/4, 4/4 x2, 2/4, 4/4, 2/4, 4/4, 2/4, 4/4 x7"],
+      ["E3", 192, "4/4, 2/4, 4/4, 2/4, 4/4 x3, 2/4, 4/4, 2/4, 4/4 x2, 2/4, 4/4, 2/4, 4/4, 2/4, 4/4 x7"],
+      ["B4", 192, "4/4 x16"],
+      ["F3", 192, "4/4 x2, 3/4 x2, 4/4 x2, 3/4 x2"],
+      ["F4", 192, "4/4 x4"]
+    ]
+  },
+  {
+    id: "genus-durio",
+    title: "Genus Durio",
+    sections: [
+      ["A1", 142, "4/4 x17"],
+      ["B1", 142, "4/4 x3, 9/8, 4/4 x3, 9/8, 4/4 x3, 9/8, 4/4 x3, 9/8"],
+      ["C1", 142, "4/4 x4"],
+      ["C2", 142, "4/4 x8"],
+      ["C3", 142, "4/4 x8"],
+      ["C4", 142, "4/4 x4, 2/4"],
+      ["B2", 142, "4/4 x3, 9/8, 4/4 x3, 9/8, 4/4 x3, 9/8, 4/4 x5, @146 4/4"],
+      ["D1", 146, "4/4 x8"],
+      ["E1", 146, "4/4 x14"],
+      ["E2", 146, "4/4 x8"],
+      ["E3", 146, "4/4 x8"],
+      ["E4", 146, "4/4 x7, 2/4"],
+      ["D2", 146, "4/4 x17"]
     ]
   }
 ];
