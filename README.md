@@ -12,7 +12,7 @@ On a phone the app has five places at the bottom: **Play**, **Tabs**, **Mixer**,
 
 **Songs:** the app has the band's songs with all sections and time signatures. Play one section, several or the whole song. Try a tempo, then save it once you can play it cleanly. Sections with the same name share one tempo. Players can change songs or add their own, which only affects their own copy.
 
-**Instruments and tabs:** import the MuseScore file (`.mscz`) of a song to play along with the other instruments, each with on/off, solo and volume. The tab view shows frets, rhythm and drum tabs with section labels, and a marker follows the click. Tap a bar to start there. While a song plays, tapping a bar jumps to it on the next beat. MIDI files work too, without tabs. The files stay on the player's device. A file that the app doesn't know becomes a new song.
+**Instruments and tabs:** import the MuseScore file (`.mscz`) of a song to play along with the other instruments, each with on/off, solo and volume. The tab view shows frets with rhythm, and drums in standard five-line notation, both with section labels. A line moves through the notes with the sound. If it is early or late on a device, **Shift the lights** in Setup corrects it. Tap a bar to start there. While a song plays, tapping a bar jumps to it on the next beat. MIDI files work too, without tabs. The files stay on the player's device. A file that the app doesn't know becomes a new song.
 
 Tempos, songs, scores, settings and presets stay on each player's device. "Save backup" and "Load backup" move them to another device or version.
 

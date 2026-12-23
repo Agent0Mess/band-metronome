@@ -388,8 +388,8 @@ summary{min-height:44px;display:list-item;line-height:44px;cursor:pointer;font-w
  <section aria-labelledby="hSet" data-at="setup">
   <h2 class="bar"><span id="hSet">Screen</span><i class="val" id="vSet"></i></h2>
   <label class="switch"><b>Screen flash</b><input type="checkbox" role="switch" id="flash"><span class="dim">The whole screen lights up on the beat. At fast tempos it skips beats, so it never flashes more than three times a second.</span></label>
-  <div class="vol" style="margin-top:14px"><label for="delay">Delay the lights</label><input type="range" id="delay" min="0" max="400" step="10"><output id="delayOut"></output></div>
-  <p class="dim">Raise this if the sound arrives after the lights, for example with Bluetooth headphones.</p>
+  <div class="vol" style="margin-top:14px"><label for="delay">Shift the lights</label><input type="range" id="delay" min="-300" max="400" step="10"><output id="delayOut"></output></div>
+  <p class="dim">This moves the beat lights and the line in the tabs. Go left if they come after the sound, right if they come before it, for example with Bluetooth headphones. <span id="lagOut"></span></p>
   <p class="dim" style="margin-top:8px" id="wakeNote" hidden></p>
  </section>
 
@@ -433,7 +433,7 @@ summary{min-height:44px;display:list-item;line-height:44px;cursor:pointer;font-w
 #tabSecs{position:relative;flex:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--rule)}#tabSecs::-webkit-scrollbar{display:none}
 #tabSecs button{flex:none;min-width:46px;height:40px;padding:0 10px;border:0;border-radius:5px;background:#fff;box-shadow:0 0 0 1px #bfc0be;font:700 18px/1 var(--cn)}#tabSecs .in{box-shadow:0 0 0 2px var(--ink)}#tabSecs [aria-current=true]{background:var(--ink);color:#fff;box-shadow:0 0 0 1px var(--ink)}
 #tabScroll{position:relative;background:#fff;flex:1;min-height:0;overflow:auto;padding:10px max(14px,env(safe-area-inset-right)) 40vh max(14px,env(safe-area-inset-left))}#tabRows{position:relative;max-width:1180px;margin:auto}
-#tabBar,#tabNow,#tabNext{position:absolute;z-index:2;top:0;left:0;pointer-events:none;mix-blend-mode:multiply}#tabBar{background:#ffeab5}#tabNow{background:var(--orange);width:20px;border-radius:4px}#tabNext{background:#dbe7fb;box-shadow:inset 0 0 0 3px var(--blue)}
+#tabBar,#tabNow,#tabNext{position:absolute;z-index:2;top:0;left:0;pointer-events:none;mix-blend-mode:multiply}#tabBar{background:#ffeab5}#tabNow{background:var(--red);width:4px;border-radius:2px}#tabNext{background:#dbe7fb;box-shadow:inset 0 0 0 3px var(--blue)}
 .tabRow{position:relative}.tabRow.dim svg{background:#e8e9e7}.hit{position:absolute;z-index:3;bottom:0;padding:0;border:0;background:none;-webkit-touch-callout:none}.hit:active{background:rgba(28,98,214,.14)}@media(hover:hover){.hit:hover{background:rgba(23,25,27,.07)}}.tabRow svg{display:block;fill:var(--ink)}
 .tabHead{display:flex;align-items:center;gap:10px;padding:14px 0 6px}.tabHead b{background:var(--ink);color:#fff;border-radius:4px;padding:4px 10px;font:700 20px/1.1 var(--cn)}.tabHead span{font-weight:700;font-size:15px}
 .tabRow .fr{font:700 calc(15px*var(--fs)) Heros,Helvetica,Arial,sans-serif}.tabRow .sig{font:700 calc(14px*var(--fs)) var(--cn)}.tabRow .no{font:calc(12px*var(--fs)) Heros,Helvetica,Arial,sans-serif;fill:var(--dim)}.tabRow .pm{font:700 calc(11.5px*var(--fs)) var(--cn);fill:var(--dim)}.tabRow .hp{font:700 calc(10.5px*var(--fs)) var(--cn)}
@@ -608,7 +608,9 @@ const Engine = (() => {
     out = unit(volume); out.connect(half); half.connect(soft); soft.connect(ctx.destination);
     clicks = unit(click); clicks.connect(out); band = unit(1); band.connect(out);
   }
-  let volume = 1;
+  let volume = 1, early = 0; // early: how far the lights may run ahead of the sound
+  // The delay between the clock and the speaker, as the browser reports it. Some devices report far too much, so it is not trusted beyond a quarter of a second.
+  const lag = () => clamp(ctx?.outputLatency || ctx?.baseLatency || 0, 0, .25);
   const levels = [], parts = []; // volume and left-right position of each instrument
   function part(i) {
     if (!parts[i]) { const g = ctx.createGain(), p = ctx.createStereoPanner?.(); g.gain.value = levels[i]?.gain ?? 1; if (p) { p.pan.value = levels[i]?.pan ?? 0; g.connect(p); p.connect(band); } else g.connect(band); parts[i] = {g, p}; }
@@ -643,7 +645,7 @@ const Engine = (() => {
 
   function pump() {
     if (!playing || ended) return;
-    const now = ctx.currentTime, ahead = document.hidden ? 1.6 : .12;
+    const now = ctx.currentTime, ahead = document.hidden ? 1.6 : .12 + Math.max(0, early - lag());
     if (next < now - 5) { next = now + .05; k = 0; }
     while (next < now + ahead) {
       if (k === 0) {
@@ -699,7 +701,9 @@ const Engine = (() => {
     set volume(v) { volume = v; if (out) out.gain.setTargetAtTime(v, ctx.currentTime, .015); },
     get playing() { return playing; },
     // What the ear hears right now, so that the lights match the sound and not the schedule.
-    heard() { return ctx.currentTime - clamp(ctx.outputLatency || ctx.baseLatency || 0, 0, .5); },
+    heard() { return ctx.currentTime - lag(); },
+    set early(v) { early = v; },
+    get reported() { return Math.round((ctx?.outputLatency || 0) * 1000); },
     shown
   };
 })();
@@ -748,7 +752,7 @@ function clean(x) {
   o.sounds = {}; for (const k in F.sounds) o.sounds[k] = isSound(x.sounds?.[k]) ? x.sounds[k] : F.sounds[k];
   o.countIn = whole(x.countIn, 0, 2, 0);
   o.silent = {on: !!x.silent?.on, play: whole(x.silent?.play, 1, 16, 3), rest: whole(x.silent?.rest, 1, 16, 1)};
-  o.silLights = !!x.silLights; o.flash = !!x.flash; o.delay = whole(x.delay, 0, 400, 0);
+  o.silLights = !!x.silLights; o.flash = !!x.flash; o.delay = whole(x.delay, -300, 400, 0);
   o.mode = oneOf(x.mode, ['metronome', 'songs'], 'metronome'); o.song = typeof x.song === 'string' ? x.song : null; o.scope = oneOf(x.scope, ['one', 'several', 'whole'], 'one');
   o.loop = {one: x.loop?.one !== false, several: x.loop?.several !== false, whole: !!x.loop?.whole}; o.songMeters = {};
   o.countRepeat = !!x.countRepeat; o.part = typeof x.part === 'string' ? x.part.slice(0, 60) : ''; o.mix = {};
@@ -1010,9 +1014,10 @@ function playOrder(M) {
 
 const LENGTH = {breve: 8, whole: 4, half: 2, quarter: 1, eighth: .5, '16th': .25, '32nd': .125, '64th': .0625};
 const STROKES = {r8: .5, r16: .25, r32: .125};
-// Drum tab: one line for each kind of drum
-const DRUM_ROWS = ['CR', 'RD', 'HH', 'SN', 'T1', 'T2', 'FT', 'BD'], DRUM_KEYS = {49: 0, 57: 0, 55: 0, 52: 0, 51: 1, 53: 1, 59: 1, 42: 2, 46: 2, 44: 2, 38: 3, 40: 3, 37: 3, 48: 4, 50: 4, 45: 5, 47: 5, 41: 6, 43: 6, 35: 7, 36: 7};
-const DRUM_SIGNS = {42: 'x', 46: 'o', 44: '+', 49: 'x', 57: 'x', 51: 'x', 59: 'x', 53: '◆', 52: 'c', 55: 's', 37: 'x'};
+// Drums on five lines: key -> [position, head]. 0 is the top line, 8 the bottom line, odd numbers are spaces.
+// The score's own drum set comes first. This list fills in what it leaves out.
+const DRUM_SET = {35: [7], 36: [7], 37: [3, 'x'], 38: [3], 39: [3, 'x'], 40: [3], 41: [5], 42: [-1, 'x'], 43: [5], 44: [9, 'x'], 45: [4], 46: [-1, 'ring'], 47: [2], 48: [1], 49: [-2, 'x'], 50: [0], 51: [0, 'x'], 52: [-3, 'china'], 53: [0, 'bell'], 54: [2, 'x'], 55: [-4, 'x'], 56: [1, 'x'], 57: [-3, 'x'], 59: [0, 'x']};
+const DRUM_HEADS = {cross: 'x', xcircle: 'ring', diamond: 'bell', custom: 'china'};
 
 // Reads a score into the same form as a MIDI file, plus what the tab view needs.
 async function readScore(buffer) {
@@ -1020,6 +1025,12 @@ async function readScore(buffer) {
   const doc = new DOMParser().parseFromString(await files[key](), 'text/xml'), score = doc.querySelector('museScore > Score'); if (!score || doc.querySelector('parsererror')) throw Error('damaged');
   if (parseFloat(doc.documentElement.getAttribute('version')) < 3) throw Error('old score');
   const kids = (e, t) => [...e.children].filter(c => c.tagName === t), kid = (e, t) => [...e.children].find(c => c.tagName === t), txt = (e, t) => kid(e, t)?.textContent.trim(), plain = e => kid(e, 'text')?.textContent.replace(/\s+/g, ' ').trim() || '';
+  function drumStaff(inst, keys) {
+    const own = new Map(kids(inst, 'Drum').map(d => [+d.getAttribute('pitch'), [+txt(d, 'line'), +d.getAttribute('pitch') === 52 ? 'china' : DRUM_HEADS[txt(d, 'head')] || '']])), out = {};
+    for (const k of keys) { const [line, head = ''] = own.get(k) || DRUM_SET[k] || [1, 'x']; out[k] = {line: clamp(line, -6, 12), head}; }
+    if (out[41] && out[43] && out[41].line === out[43].line) out[41].line++; // two floor toms in one place could not be told apart
+    return out;
+  }
   const quarters = t => { const [a, b = 1] = String(t || 0).split('/').map(Number); return a / b * 4; }, strange = new Set();
   const staves = kids(score, 'Staff'), measures = staves.map(s => kids(s, 'Measure')), M = measures[0]; if (!M?.length) throw Error('no notes');
   // Bars, section marks and repeats. MuseScore usually keeps the marks with the top instrument, but they can sit with any.
@@ -1090,8 +1101,7 @@ async function readScore(buffer) {
     }
     if (!keys.size) continue; part.keys = [...keys];
     if (drums ? part.kind === 'Drums' : tuning.length && style?.getAttribute('group') === 'tablature') {
-      const used = new Set(part.keys.map(q => DRUM_KEYS[q]).filter(q => q != null)), rows = DRUM_ROWS.map((_, i) => i).filter(i => used.has(i));
-      part.tab = {drums, lines: drums ? rows.length : tuning.length, rows, labels: drums ? rows.map(i => DRUM_ROWS[i]) : [], tuning: drums ? [] : tuning, bars};
+      part.tab = {drums, lines: drums ? 5 : tuning.length, staff: drums ? drumStaff(inst, keys) : null, tuning: drums ? [] : tuning, bars};
     }
     parts.push(part);
   }
@@ -1314,7 +1324,7 @@ const R = {
       li.append(b, d); return li;
     }));
   },
-  display() { $('vSet').textContent = S.flash ? 'Flash on' : 'Flash off'; $('flash').checked = S.flash; $('delay').value = S.delay; $('delayOut').textContent = S.delay + ' ms'; },
+  display() { $('vSet').textContent = S.flash ? 'Flash on' : 'Flash off'; $('flash').checked = S.flash; $('delay').value = S.delay; $('delayOut').textContent = signed(S.delay); Engine.early = Math.max(0, -S.delay / 1000); $('lagOut').textContent = Engine.reported ? `This device reports a sound delay of ${Engine.reported} ms.` : ''; },
   all() {
     if (inSongs()) { focus = Math.min(focus, song().sections.length - 1); if (barNow < 0 || !Engine.playing) shown = {n: here().bars[0][0], d: here().bars[0][1]}; }
     for (const k of ['mode', 'tempo', 'units', 'sig', 'subs', 'sounds', 'pads', 'practice', 'presets', 'display']) R[k]();
@@ -1383,8 +1393,8 @@ function light(ev) {
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 function frame() {
   if (!Engine.playing) return;
-  const t = Engine.heard() - S.delay / 1000, q = Engine.shown;
-  while (q.length && q[0].time <= t) { const ev = q.shift(); if (ev.end) return finish(); light(ev); }
+  const sound = Engine.heard(), t = sound + .02 - S.delay / 1000, q = Engine.shown; // what is drawn now appears about 20 ms later
+  while (q.length && q[0].time <= t) { if (q[0].end && q[0].time > sound) break; const ev = q.shift(); if (ev.end) return finish(); light(ev); }
   if (last && !calm.matches) {
     const dark = last.info.kind === 'silent' && !S.silLights, p = dark ? 0 : (last.beat + clamp((t - last.time) / last.spb, 0, 1)) / last.info.beats * 100;
     $('arc').setAttribute('stroke-dasharray', `${p.toFixed(2)} 100`);
@@ -1513,9 +1523,11 @@ const wide = matchMedia('(min-width:900px) and (min-height:500px)');
 let place = 'play';
 function goTo(p) {
   place = p; document.body.dataset.place = p; for (const b of $('nav').children) b.setAttribute('aria-current', b.dataset.go === p ? 'page' : 'false');
+  if (p === 'setup') R.display();
   if (wide.matches) return; const tabs = p === 'tabs' && Tab.parts().length > 0; if (Tab.open !== tabs) Tab.toggle(tabs); if (!tabs) scrollTo(0, 0);
 }
 
+const signed = v => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v) + ' ms';
 Object.assign(R, {
   mode() {
     const on = inSongs(); document.body.classList.toggle('songs', on);
@@ -1817,10 +1829,10 @@ const Tab = {
   parts() { return Band.ok && Band.midi.score ? Band.midi.parts.filter(p => p.tab) : []; },
   part() { const all = this.parts(); return all.find(p => p.name === S.part) || all.find(p => !p.tab.drums) || all[0]; },
   // What happens in one written bar, from left to right. Two voices, as in drum parts, become one line of rhythm.
-  events(bar, b) {
+  events(bar, b, all) {
     const {notes, rests} = bar, many = new Set([...notes, ...rests].map(n => n.voice)).size > 1, at = new Map();
     for (const c of notes) { const k = Math.round(c.x * 960), e = at.get(k) || {x: c.x, chords: [], len: Infinity}; e.chords.push(c); if (c.len < e.len) { e.len = c.len; e.word = c.word; e.dots = c.dots; } e.tuplet ||= c.tuplet; at.set(k, e); }
-    for (const r of rests) { const k = Math.round(r.x * 960); if (at.has(k) || many && notes.some(c => c.voice !== r.voice && c.x < r.x + r.len - .01 && c.x + c.len > r.x + .01)) continue; at.set(k, {x: r.x, rest: r, len: r.len, word: r.word, dots: r.dots, tuplet: r.tuplet}); }
+    for (const r of rests) { const k = Math.round(r.x * 960); if (at.has(k) || many && (!all || r.full || r.len > b.len - .01) && notes.some(c => c.voice !== r.voice && c.x < r.x + r.len - .01 && c.x + c.len > r.x + .01)) continue; at.set(k, {x: r.x, rest: r, len: r.len, word: r.word, dots: r.dots, tuplet: r.tuplet}); }
     const list = [...at.values()].sort((a, b) => a.x - b.x);
     if (many) list.forEach((e, i) => { const free = (list[i + 1]?.x ?? b.len) - e.x; if (e.chords && !e.tuplet && free < e.len - .01) { e.len = free; [e.word, e.dots] = free >= 3 ? ['half', 1] : free >= 2 ? ['half', 0] : free >= 1.5 ? ['quarter', 1] : free >= 1 ? ['quarter', 0] : free >= .75 ? ['eighth', 1] : free >= .5 ? ['eighth', 0] : free >= .25 ? ['16th', 0] : ['32nd', 0]; } });
     return list;
@@ -1830,7 +1842,7 @@ const Tab = {
     const g = song().groups[b.n + '/8'] || (b.n % 3 ? GROUPED[b.n + '/8'] || [] : Array(b.n / 3).fill(3)), edges = []; let q = 0; for (const n of g) edges.push(q += n / 2); return x => edges.findIndex(e => x < e - .01);
   },
   draw() {
-    const box = $('tabRows'), p = this.part(), W = box.clientWidth; if (!p || !W) return; const m = Band.midi, u = W > 900 ? 1.25 : W > 560 ? 1.12 : 1, t = p.tab, L = t.drums ? 24 * u : 5, gap = (t.drums ? 14 : 15) * u, tall = gap * (t.lines - 1);
+    const box = $('tabRows'), p = this.part(), W = box.clientWidth; if (!p || !W) return; const m = Band.midi, u = W > 900 ? 1.25 : W > 560 ? 1.12 : 1, t = p.tab, L = t.drums ? 20 * u : 5, gap = 15 * u, tall = gap * (t.lines - 1);
     const f = x => Math.round(x * 10) / 10, col = (e, two) => (17 * Math.max(1, e.len / .25) ** .36 + (two ? 3 : 0)) * u, tones = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
     this.places = []; this.row = null; const out = document.createDocumentFragment(); this.drawn = song().id + p.name + W;
     choices($('tabParts'), this.parts().map(q => [q.name, '', q.name]), p.name, n => { S.part = n; save(); this.draw(); this.show(); }); [...$('tabParts').children].forEach((b, i) => b.textContent = this.parts()[i].name);
@@ -1838,17 +1850,18 @@ const Tab = {
     const usual = t.drums || ['40 45 50 55 59 64', '28 33 38 43', '23 28 33 38 43'].includes(t.tuning.join(' ')); $('tabTuning').hidden = usual; $('tabTuning').textContent = usual ? '' : 'Tuning, low to high: ' + t.tuning.map(k => tones[k % 12]).join(' ');
     song().sections.forEach((sec, si) => {
       const first = Band.starts[si], head = el('div', {className: 'tabHead'}, el('b', {textContent: sec.name})); const text = m.texts.filter(x => x.bar === m.order[first]).map(x => x.text).join(', '); if (text) head.append(el('span', {textContent: text})); head.dataset.sec = si;
-      const bars = sec.bars.map((_, k) => { const i = first + k, w = m.order[i], [n, d] = m.bars[i], b = {i, w, n, d, len: n * 4 / d, k}; b.ev = this.events(t.bars[w], b); b.two = b.ev.map(e => e.chords?.some(c => c.notes.some(q => q.fret > 9 || q.tied))); b.min = 18 * u + Math.max(34 * u, b.ev.reduce((a, e, z) => a + col(e, b.two[z]), 0)); return b; });
+      const bars = sec.bars.map((_, k) => { const i = first + k, w = m.order[i], [n, d] = m.bars[i], b = {i, w, n, d, len: n * 4 / d, k}; b.ev = this.events(t.bars[w], b, t.drums); b.two = b.ev.map(e => e.chords?.some(c => c.notes.some(q => q.fret > 9 || q.tied))); b.min = 18 * u + Math.max(34 * u, b.ev.reduce((a, e, z) => a + col(e, b.two[z]), 0)); return b; });
       const systems = []; let now = [], sum = L; for (const b of bars) { if (now.length && sum + b.min > W - 2) { systems.push(now); now = []; sum = L; } now.push(b); sum += b.min; } systems.push(now);
       systems.forEach((list, z) => {
-        const free = W - 2 - L, need = list.reduce((a, b) => a + b.min, 0), k = Math.min(free / need, z === systems.length - 1 ? 1.6 : 9), signs = list.some(b => t.bars[b.w].signs.length), tech = list.some(b => t.bars[b.w].notes.some(c => c.mute || c.ring || c.accent || c.short || c.link)), top = (23 + (tech ? 14 : 0) + (signs ? 13 : 0)) * u, base = top + tall + 9 * u, H = base + (list.some(b => b.ev.some(e => e.tuplet)) ? 33 : 27) * u; let x0 = L, s = '';
-        const gaps = Array.from({length: t.lines}, () => []), div = el('div', {className: 'tabRow'}), pos = new Map(), lineY = q => f(top + (t.drums ? t.rows.indexOf(DRUM_KEYS[q.key]) : q.string) * gap), runs = {mute: [], ring: []};
+        const free = W - 2 - L, need = list.reduce((a, b) => a + b.min, 0), k = Math.min(free / need, z === systems.length - 1 ? 1.6 : 9), signs = list.some(b => t.bars[b.w].signs.length), tech = !t.drums && list.some(b => t.bars[b.w].notes.some(c => c.mute || c.ring || c.accent || c.short || c.link)), top = (23 + (tech ? 14 : 0) + (signs ? 13 : 0)) * u, base = top + tall + 9 * u, H = base + (list.some(b => b.ev.some(e => e.tuplet)) ? 33 : 27) * u; let x0 = L, s = '';
+        const gaps = Array.from({length: t.lines}, () => []), div = el('div', {className: 'tabRow'}), pos = new Map(), lineY = q => f(top + q.string * gap), runs = {mute: [], ring: []};
         for (const b of list) {
-          const w = b.min * k, inner = w - 18 * u; let x = x0 + 13 * u; const total = b.ev.reduce((a, e, z) => a + col(e, b.two[z]), 0), on = [], prev = m.bars[b.i - 1], bar = t.bars[b.w], start = m.bars.length && b.k === 0;
-          b.ev.forEach((e, z) => { const cw = col(e, b.two[z]) / Math.max(total, 1e-6) * inner; e.px = f(b.ev.length === 1 && e.rest ? x0 + w / 2 : x + Math.min(cw / 2, 9 * u)); x += cw; on.push([e.x, e.px]); });
-          this.places[b.i] = {sec: si, k: b.k, row: div, x: x0, w, on, top: top - 5 * u, h: tall + 10 * u, d: b.d}; const beat = b.ev;
+          const w = b.min * k, inner = w - 18 * u; let x = x0 + 13 * u; const total = b.ev.reduce((a, e, z) => a + col(e, b.two[z]), 0), on = [], prev = m.bars[b.i - 1], lone = b.ev.length === 1 && b.ev[0].rest, bar = t.bars[b.w], start = m.bars.length && b.k === 0;
+          b.ev.forEach((e, z) => { const cw = col(e, b.two[z]) / Math.max(total, 1e-6) * inner; e.px = f(b.ev.length === 1 && e.rest ? x0 + w / 2 : x + Math.min(cw / 2, 9 * u)); x += cw; on.push([e.x, lone ? x0 + 13 * u : e.px]); });
+          this.places[b.i] = {sec: si, k: b.k, row: div, x: x0, w, on, top: top - 5 * u, h: tall + 10 * u, len: b.len}; const beat = b.ev;
           if (start || b === list[0] && z === 0 || !prev || prev[0] !== b.n || prev[1] !== b.d) s += `<text x="${f(x0 + 3)}" y="${f(12 * u)}" class="sig">${b.n}/${b.d}</text>`;
-          s += `<text x="${f(x0 + w - 4)}" y="${f(12 * u)}" class="no" text-anchor="end">${b.i + 1}</text><path d="M${f(x0 + w)} ${f(top)}v${f(tall)}" stroke="#17191b" stroke-width="1.3"/>`;
+          s += `<text x="${f(x0 + w - 4)}" y="${f(12 * u)}" class="no" text-anchor="end">${b.i + 1}</text>` + (t.drums ? '' : `<path d="M${f(x0 + w)} ${f(top)}v${f(tall)}" stroke="#17191b" stroke-width="1.3"/>`);
+          if (t.drums) { x0 += w; continue; }
           for (const g of bar.signs) { const e = beat.find(e => e.x >= g.x - .01) || beat.at(-1); if (e) s += `<text x="${e.px - 5}" y="${f(top - (tech ? 22 : 8) * u)}" class="pm">${g.text.slice(0, 18).replace(/[&<>"]/g, '')}</text>`; }
           for (const e of beat) {
             if (e.rest) { s += this.rest(e, top + tall / 2, u); continue; }
@@ -1856,10 +1869,7 @@ const Tab = {
               pos.set(Math.round(c.t * 960) + '.' + c.voice, e.px); for (const r of ['mute', 'ring']) if (c[r]) { const last = runs[r].at(-1); if (last && last.next === c) last.to = e.px; else runs[r].push({from: e.px, to: e.px}); const list = t.bars[b.w].notes, after = list[list.indexOf(c) + 1] || t.bars[b.w + 1]?.notes[0]; runs[r].at(-1).next = after; }
               if (c.accent) s += `<path d="M${f(e.px - 4)} ${f(top - 13 * u)}l8 3l-8 3" fill="none" stroke="#17191b" stroke-width="1.5"/>`; if (c.short) s += `<circle cx="${e.px}" cy="${f(top - 9.5 * u)}" r="1.7"/>`;
               for (const q of c.notes) {
-                const y = lineY(q); if (t.drums) {
-                  if (DRUM_KEYS[q.key] == null) continue; const sign = DRUM_SIGNS[q.key], r = (q.ghost ? 3 : 4.4) * u; gaps[t.rows.indexOf(DRUM_KEYS[q.key])].push([e.px, sign ? 6 * u : r + 1.5]);
-                  s += sign ? `<text x="${e.px}" y="${f(y + 5 * u)}" text-anchor="middle" class="fr">${sign}</text>` : `<circle cx="${e.px}" cy="${y}" r="${f(r)}"/>`; if (c.flam?.length && !sign) s += `<circle cx="${f(e.px - 9 * u)}" cy="${y}" r="${f(2.4 * u)}"/>`; if (q.ghost) s += `<path d="M${f(e.px - 5 * u)} ${f(y - 5)}q-3 5 0 10M${f(e.px + 5 * u)} ${f(y - 5)}q3 5 0 10" fill="none" stroke="#17191b" stroke-width="1.2"/>`; continue;
-                }
+                const y = lineY(q);
                 let v = q.dead ? 'x' : String(q.fret); if (q.tied || q.ghost) v = `(${v})`; const half = v.length * 4.2 * u + 1.5; gaps[q.string]?.push([e.px, half]); s += `<text x="${e.px}" y="${f(y + 5.4 * u)}" text-anchor="middle" class="fr">${v}</text>`;
                 if (q.slide) s += `<path d="M${f(e.px + half)} ${f(y + 4)}l8 -8" stroke="#17191b" stroke-width="1.4"/>`;
                 if (c.slide) { const into = c.slide.startsWith('in'), up = c.slide.endsWith('+'), a = into ? e.px - half - 8 : e.px + half; s += `<path d="M${f(a)} ${f(y + (up ? 4 : -4))}l7 ${up ? -8 : 8}" stroke="#17191b" stroke-width="1.4"/>`; gaps[q.string]?.push([a + 3.5, 4]); }
@@ -1873,15 +1883,66 @@ const Tab = {
           const to = pos.get(Math.round(c.link.to * 960) + '.' + c.voice), end = to > e.px ? to : x0 - 6, q = c.notes[0], y = f(lineY(q) - 8 * u), next = t.bars[b.w].notes.concat(t.bars[b.w + 1]?.notes || []).find(o => Math.abs(o.t - c.link.to) < .01 && o.voice === c.voice)?.notes.find(o => o.string === q.string);
           s += `<path d="M${f(e.px + 2)} ${y}Q${f((e.px + end) / 2)} ${f(y - 7 * u)} ${f(end - 2)} ${y}" fill="none" stroke="#17191b" stroke-width="1.3"/>`; if (c.link.letter && next && next.fret !== q.fret) s += `<text x="${f((e.px + end) / 2)}" y="${f(y - 5 * u)}" text-anchor="middle" class="hp">${next.fret > q.fret ? 'H' : 'P'}</text>`;
         }
-        let lines = ''; for (let l = 0; l < t.lines; l++) { let x = L; const y = f(top + l * gap); for (const [c, h] of gaps[l].sort((a, b) => a[0] - b[0])) { if (c - h > x) lines += `M${f(x)} ${y}H${f(c - h)}`; x = Math.max(x, c + h); } if (x < x0) lines += `M${f(x)} ${y}H${f(x0)}`; }
-        s = `<path d="${lines}" stroke="#a9acab" fill="none"/><path d="M${L} ${f(top)}v${f(tall)}" stroke="#17191b" stroke-width="1.3"/>` + t.labels.map((q, l) => `<text x="0" y="${f(top + l * gap + 4 * u)}" class="no">${q}</text>`).join('') + s;
-        div.innerHTML = `<svg width="${W}" height="${f(H)}" viewBox="0 0 ${W} ${f(H)}" style="--fs:${u}" aria-hidden="true">${s}</svg>`; div.dataset.sec = si; if (z === 0) div.prepend(head);
-        for (const b of list) { const q = this.places[b.i], e = el('button', {type: 'button', className: 'hit', tabIndex: -1, ariaLabel: `Play from bar ${b.i + 1}, ${sec.name}`}); e.dataset.bar = b.i; e.style.cssText = `left:${f(q.x)}px;width:${f(q.w)}px;height:${f(H)}px`; div.append(e); }
+        let high = H;
+        if (t.drums) { const d = this.staff(list, t, u, L, W); s += d.svg; high = d.high; for (const b of list) Object.assign(this.places[b.i], {top: 15 * u, h: d.high - 17 * u}); }
+        else {
+          let lines = ''; for (let l = 0; l < t.lines; l++) { let x = L; const y = f(top + l * gap); for (const [c, h] of gaps[l].sort((a, b) => a[0] - b[0])) { if (c - h > x) lines += `M${f(x)} ${y}H${f(c - h)}`; x = Math.max(x, c + h); } if (x < x0) lines += `M${f(x)} ${y}H${f(x0)}`; }
+          s = `<path d="${lines}" stroke="#a9acab" fill="none"/><path d="M${L} ${f(top)}v${f(tall)}" stroke="#17191b" stroke-width="1.3"/>` + s;
+        }
+        div.innerHTML = `<svg width="${W}" height="${f(high)}" viewBox="0 0 ${W} ${f(high)}" style="--fs:${u}" aria-hidden="true">${s}</svg>`; div.dataset.sec = si; if (z === 0) div.prepend(head);
+        for (const b of list) { const q = this.places[b.i], e = el('button', {type: 'button', className: 'hit', tabIndex: -1, ariaLabel: `Play from bar ${b.i + 1}, ${sec.name}`}); e.dataset.bar = b.i; e.style.cssText = `left:${f(q.x)}px;width:${f(q.w)}px;height:${f(high)}px`; div.append(e); }
         out.append(div);
       });
     });
     box.replaceChildren($('tabBar'), $('tabNow'), $('tabNext'), out); this.dim();
     $('tabSecs').replaceChildren(...song().sections.map((x, i) => { const b = el('button', {type: 'button', textContent: x.name, onclick: () => goSection(i)}); b.dataset.v = i; return b; })); this.chips();
+  },
+  // Drum notation on five lines. Drawn around the top line first, then moved down by the room it needs.
+  staff(list, t, u, L, W) {
+    const g = 9.5 * u, f = x => Math.round(x * 10) / 10, R = 5.2 * u, ink = 'stroke="#17191b"', at = l => l * g / 2; let s = '', up = -g, low = 5 * g, end = L; const see = (a, b = a) => { up = Math.min(up, a); low = Math.max(low, b); };
+    const head = (x, y, kind, word, k = 1) => {
+      const a = 3.9 * u * k; if (kind === 'x' || kind === 'ring' || kind === 'china') return `<path d="M${f(x - a)} ${f(y - a)}l${f(2 * a)} ${f(2 * a)}m0 ${f(-2 * a)}l${f(-2 * a)} ${f(2 * a)}" fill="none" ${ink} stroke-width="${f(1.7 * u)}"/>` + (kind === 'ring' ? `<circle cx="${f(x)}" cy="${f(y)}" r="${f(5.4 * u)}" fill="none" ${ink} stroke-width="${f(1.1 * u)}"/>` : kind === 'china' ? `<path d="M${f(x - 5.2 * u)} ${f(y - 5.2 * u)}h${f(10.4 * u)}v${f(10.4 * u)}h${f(-10.4 * u)}z" fill="none" ${ink} stroke-width="${f(1.1 * u)}"/>` : '');
+      const open = word === 'half' || word === 'whole'; if (kind === 'bell') return `<path d="M${f(x)} ${f(y - 5 * u)}l${f(5 * u)} ${f(5 * u)}l${f(-5 * u)} ${f(5 * u)}l${f(-5 * u)} ${f(-5 * u)}z" ${open ? 'fill="#fff"' : ''} ${ink} stroke-width="1.2"/>`;
+      return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(R * k)}" ry="${f(3.9 * u * k)}" transform="rotate(-20 ${f(x)} ${f(y)})" ${open ? `fill="none" ${ink} stroke-width="${f(1.6 * u)}"` : ''}/>`;
+    };
+    for (const b of list) {
+      const bar = t.bars[b.w], px = new Map(b.ev.map(e => [Math.round(e.x * 960), e.px])), two = new Set(bar.notes.map(c => c.voice % 2)).size > 1, group = this.group(b), q = this.places[b.i]; end = q.x + q.w;
+      s += `<path d="M${f(end)} 0v${f(4 * g)}" ${ink} stroke-width="1.3"/>`;
+      for (const v of [0, 1]) {
+        const notes = bar.notes.filter(c => two ? c.voice % 2 === v : !v), rests = bar.rests.filter(e => two ? e.voice % 2 === v : !v), dir = two && v ? 1 : -1; // hands: stems up, feet: stems down
+        const all = [...notes, ...rests.map(e => ({...e, rest: e}))].filter(e => px.has(Math.round(e.x * 960))).sort((a, c) => a.x - c.x); let run = [];
+        const flush = () => {
+          if (!run.length) return; const beams = e => BEAMS[e.word] || 0, tip = dir < 0 ? Math.min(...run.map(e => e.top)) - 25 * u : Math.max(...run.map(e => e.bot)) + 25 * u; see(tip - 2 * u, tip + 2 * u);
+          for (const e of run) {
+            e.tip = tip; const from = dir < 0 ? e.bot : e.top; if (e.word !== 'whole' && e.word !== 'breve') s += `<path d="M${f(e.sx)} ${f(from)}V${f(tip)}" ${ink} stroke-width="1.3"/>`;
+            if (e.trem) for (let i = 0; i < {.5: 1, .25: 2, .125: 3}[e.trem]; i++) s += `<path d="M${f(e.sx - 4 * u)} ${f(tip - dir * (9 + i * 3.6) * u + 1.5)}l${f(8 * u)} -3" ${ink} stroke-width="1.8"/>`;
+          }
+          if (run.length === 1) for (let i = 0; i < beams(run[0]); i++) s += `<path d="M${f(run[0].sx)} ${f(tip - dir * i * 5 * u)}c${f(1 * u)} ${f(-dir * 6 * u)} ${f(8 * u)} ${f(-dir * 7 * u)} ${f(4.5 * u)} ${f(-dir * 14 * u)}" fill="none" ${ink} stroke-width="${f(1.6 * u)}"/>`;
+          else for (let n = 1; n <= 4; n++) run.forEach((e, i) => { if (beams(e) < n) return; const y = f(tip - dir * (1.5 + (n - 1) * 4.8) * u), next = run[i + 1], before = run[i - 1]; if (next && beams(next) >= n) s += `<path d="M${f(e.sx - .6)} ${y}H${f(next.sx + .6)}" ${ink} stroke-width="${f(3 * u)}"/>`; else if (!(before && beams(before) >= n)) s += `<path d="M${f(e.sx)} ${y}h${f((before ? -7 : 7) * u)}" ${ink} stroke-width="${f(3 * u)}"/>`; });
+          run = [];
+        };
+        const sets = new Map(), marks = [];
+        for (const e of all) {
+          e.px = px.get(Math.round(e.x * 960)); if (e.tuplet) sets.set(e.tuplet.id, [...(sets.get(e.tuplet.id) || []), e]);
+          if (e.rest) { flush(); if (two && e.rest.full) continue; const y = at(two ? v ? 8 : 0 : 4) + ({whole: 4 * u - g, breve: 4 * u - g, half: -4 * u}[e.word] || 0); /* a whole rest hangs from its line, a half rest sits on it */ s += this.rest(e, y, u); see(y - 9 * u, y + 11 * u); continue; }
+          const on = e.notes.map(n => ({...n, ...t.staff[n.key]})).sort((a, c) => c.line - a.line); if (!on.length) continue; e.top = at(on.at(-1).line); e.bot = at(on[0].line); see(e.top - 5 * u, e.bot + 5 * u); e.sx = e.px - dir * (R - .8); let last = null, aside = false;
+          for (const n of on) {
+            const y = at(n.line); aside = last != null && last - n.line === 1 && !aside; last = n.line; const x = e.px + (aside ? -dir * 2 * (R - .4) : 0);
+            for (let l = -2; l >= n.line; l -= 2) s += `<path d="M${f(x - 8 * u)} ${f(at(l))}h${f(16 * u)}" ${ink} stroke-width="1"/>`; for (let l = 10; l <= n.line; l += 2) s += `<path d="M${f(x - 8 * u)} ${f(at(l))}h${f(16 * u)}" ${ink} stroke-width="1"/>`;
+            s += head(x, y, n.head, e.word); if (n.ghost) s += `<path d="M${f(x - 6.5 * u)} ${f(y - 5 * u)}q${f(-3.4 * u)} ${f(5 * u)} 0 ${f(10 * u)}M${f(x + 6.5 * u)} ${f(y - 5 * u)}q${f(3.4 * u)} ${f(5 * u)} 0 ${f(10 * u)}" fill="none" ${ink} stroke-width="1.2"/>`;
+            if (e.dots) s += `<circle cx="${f(x + 9 * u)}" cy="${f(n.line % 2 ? y : y - g / 2)}" r="${f(1.6 * u)}"/>`;
+          }
+          (e.flam || []).slice(-2).forEach((c, i, l) => { const x = e.px - (12 + (l.length - 1 - i) * 7) * u, line = t.staff[c.notes[0]?.key]; if (!line) return; const y = at(line.line); s += head(x, y, line.head, '', .62) + `<path d="M${f(x + 3 * u)} ${f(y)}v${f(-15 * u)}m${f(-4 * u)} ${f(7 * u)}l${f(7 * u)} ${f(-5 * u)}" fill="none" ${ink} stroke-width="1"/>`; see(y - 16 * u); });
+          if (e.accent || e.short) marks.push(e);
+          if (!BEAMS[e.word]) { flush(); run = [e]; flush(); continue; } if (run.length && group(run[0].x) !== group(e.x)) flush(); run.push(e);
+        } flush();
+        for (const e of marks) { let y = e.tip + dir * 7 * u; if (e.short) { s += `<circle cx="${f(e.px)}" cy="${f(y)}" r="${f(1.6 * u)}"/>`; y += dir * 6 * u; } if (e.accent) s += `<path d="M${f(e.px - 4.5 * u)} ${f(y - 3 * u)}l${f(9 * u)} ${f(3 * u)}l${f(-9 * u)} ${f(3 * u)}" fill="none" ${ink} stroke-width="1.5"/>`; see(y - 4 * u, y + 4 * u); }
+        for (const [, es] of sets) { const tips = es.map(e => e.tip ?? (dir < 0 ? -g : 5 * g)), y = dir < 0 ? Math.min(...tips) - 5 * u : Math.max(...tips) + 12 * u; s += `<text x="${f((es[0].px + es.at(-1).px) / 2)}" y="${f(y)}" text-anchor="middle" class="hp">${+es[0].tuplet.n}</text>`; see(y - 10 * u, y + 2 * u); }
+      }
+    }
+    const signs = list.flatMap(b => t.bars[b.w].signs.map(x => [b.ev.find(e => e.x >= x.x - .01) || b.ev.at(-1), x.text])).filter(x => x[0]), top = (17 + (signs.length ? 13 : 0)) * u - up;
+    const text = signs.map(([e, x]) => `<text x="${f(e.px - 5)}" y="${f(27 * u)}" class="pm">${x.slice(0, 18).replace(/[&<>"]/g, '')}</text>`).join(''), lines = [0, 1, 2, 3, 4].map(l => `M${1} ${f(l * g)}H${f(end)}`).join('');
+    return {svg: `<g transform="translate(0 ${f(top)})"><path d="${lines}" stroke="#8d9092" fill="none"/><path d="M${f(7 * u)} ${f(g)}v${f(2 * g)}m${f(5.5 * u)} 0v${f(-2 * g)}" ${ink} stroke-width="${f(3 * u)}"/><path d="M1 0v${f(4 * g)}" ${ink} stroke-width="1.3"/>${s}</g>` + text, high: top + low + 5 * u};
   },
   rest(e, y, u) {
     const x = e.px, w = e.word, dot = e.dots ? `<circle cx="${x + 8 * u}" cy="${y}" r="1.6"/>` : ''; if (w === 'whole' || w === 'breve') return `<path d="M${x - 5 * u} ${y - 4 * u}h${10 * u}v${4 * u}h${-10 * u}z"/>` + dot; if (w === 'half') return `<path d="M${x - 5 * u} ${y}h${10 * u}v${4 * u}h${-10 * u}z"/>` + dot;
@@ -1919,8 +1980,10 @@ const Tab = {
   },
   follow(ev, t) {
     const {info} = ev, now = $('tabNow'), i = Band.starts[info.sec] + info.aim; if (this.at !== i) { this.at = i; this.bar(i); } if (i === this.next) this.wait(null);
-    const q = this.places[i], x = (ev.beat + clamp((t - ev.time) / ev.spb, 0, .999)) * 4 / info.d, on = q?.on.filter(o => o[0] <= x + .015).at(-1), hide = !on || info.kind === 'count' || info.kind === 'silent' && !S.silLights; now.hidden = hide;
-    if (!hide) { now.style.cssText = `transform:translate(${on[1] - 10}px,${this.top(q) + q.top - 2}px);height:${q.h + 4}px`; }
+    const q = this.places[i], x = (ev.beat + clamp((t - ev.time) / ev.spb, 0, .999)) * 4 / info.d, hide = !q?.on.length || info.kind === 'count' || info.kind === 'silent' && !S.silLights; now.hidden = hide; if (hide) return;
+    // It passes each note at the moment it sounds. With reduced motion it steps from note to note instead.
+    const z = Math.max(0, q.on.findLastIndex(o => o[0] <= x + .002)), a = q.on[z], b = q.on[z + 1] || [q.len, q.x + q.w - 3], px = calm.matches ? a[1] : a[1] + (b[1] - a[1]) * clamp((x - a[0]) / Math.max(.01, b[0] - a[0]), 0, 1);
+    now.style.cssText = `transform:translate(${(px - 2).toFixed(1)}px,${this.top(q) + q.top - 2}px);height:${q.h + 4}px`;
   },
   still(stay) { this.at = null; $('tabNow').hidden = true; this.wait(null); if (this.open && this.places.length) this.bar(Band.starts[S.scope === 'several' ? Math.min(...picked) : focus], true, stay); },
   show() { if (!Engine.playing) this.still(); else { this.at = null; this.row = null; } },
@@ -1958,7 +2021,7 @@ $('silOn').onchange = e => { S.silent.on = e.target.checked; changed('practice')
 $('silLights').onchange = e => { S.silLights = e.target.checked; save(); };
 for (const [id, key, by] of [['spMinus', 'play', -1], ['spPlus', 'play', 1], ['srMinus', 'rest', -1], ['srPlus', 'rest', 1]]) $(id).onclick = () => { S.silent[key] = clamp(S.silent[key] + by, 1, 16); changed('practice'); };
 $('flash').onchange = e => { S.flash = e.target.checked; changed('display'); };
-$('delay').oninput = e => { S.delay = +e.target.value; $('delayOut').textContent = S.delay + ' ms'; save(); };
+$('delay').oninput = e => { S.delay = +e.target.value; changed('display'); };
 
 // Presets keep what you hear. Volume, flash and light delay belong to the device, so they stay as they are.
 function storePresets() { write(STORE_P, presets); R.presets(); }
