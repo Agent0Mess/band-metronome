@@ -317,7 +317,7 @@ summary{min-height:44px;display:list-item;line-height:44px;cursor:pointer;font-w
   <div class="row" style="margin-top:12px"><button class="key small" id="noTabFile">Import a file</button></div>
  </section>
 
- <section aria-labelledby="hBand" data-in="songs" data-at="mixer">
+ <section aria-labelledby="hBand" data-in="songs" data-at="mixer" id="mixBox">
   <h2 class="bar"><span id="hBand">Mixer</span><i class="val" id="vBand"></i></h2>
   <div id="band"></div>
   <input type="file" id="midi" hidden>
@@ -328,7 +328,7 @@ summary{min-height:44px;display:list-item;line-height:44px;cursor:pointer;font-w
   <div id="bandFile"></div>
  </section>
 
- <section aria-labelledby="hLog" data-in="songs" data-at="tempos">
+ <section aria-labelledby="hLog" data-in="songs" data-at="tempos" id="logSec">
   <h2 class="bar"><span id="hLog">Progress</span><i class="val" id="vLog"></i></h2>
   <div class="chart" id="chart"></div>
   <details id="logBox"><summary>All saved tempos</summary><table id="logTable"></table></details>
@@ -355,13 +355,13 @@ summary{min-height:44px;display:list-item;line-height:44px;cursor:pointer;font-w
   <p class="dim" style="margin-top:8px" id="unitHelp"></p>
  </section>
 
- <section aria-labelledby="hPrac" data-at="setup">
+ <section aria-labelledby="hPrac" data-at="setup" id="countSec">
   <h2 class="bar"><span id="hPrac">Count-in</span><i class="val" id="vPrac"></i></h2>
   <div class="seg" id="counts" role="group" aria-label="Count-in"></div>
   <label class="switch" id="countRepBox" style="margin-top:12px"><b>Count-in before every repeat</b><input type="checkbox" role="switch" id="countRep"></label>
  </section>
 
- <section aria-labelledby="hSil" data-at="setup">
+ <section aria-labelledby="hSil" data-at="setup" id="silSec">
   <h2 class="bar"><span id="hSil">Silent bars</span><i class="val" id="vSil"></i></h2>
   <label class="switch"><b>Test your timing</b><input type="checkbox" role="switch" id="silOn"><span class="dim">The click and the instruments drop out for some bars.</span></label>
   <div id="silBox">
@@ -402,6 +402,11 @@ summary{min-height:44px;display:list-item;line-height:44px;cursor:pointer;font-w
   <h2 class="bar"><span id="hBack">Backup</span></h2>
   <div class="row"><button class="key small" id="backup">Save backup</button><button class="key small" id="restore">Load backup</button><input type="file" id="file" accept=".json,application/json" hidden></div>
   <p class="dim" style="margin-top:12px" id="storeNote">Your tempos, songs, scores and settings stay in this browser. Save a backup before you switch to a new version or device.</p>
+ </section>
+
+ <section aria-labelledby="hHelp" data-at="setup">
+  <h2 class="bar"><span id="hHelp">Help</span></h2>
+  <div class="row"><button class="key small" id="tourBtn">Show the tour</button></div>
  </section>
 
  <section id="shortcuts" aria-labelledby="hKeys">
@@ -455,6 +460,11 @@ dialog::backdrop{background:rgba(20,22,24,.55)}
 dialog h2{margin-bottom:14px}
 dialog h3{font-size:15px;margin:18px 0 8px}
 #noSong{min-height:52px}#noSong+.presets{margin:0}
+/* Tour: everything is dimmed except the controls it talks about */
+#tour{inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border-radius:0;background:none;overflow:hidden}#tour::backdrop{background:none}
+#tourHoles{position:absolute;inset:0;width:100%;height:100%}#tourCard{position:absolute;width:min(372px,calc(100% - 24px));box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#tour:not(.typing) :focus-visible{outline:0}#tourCard .bar{height:38px;margin-bottom:10px;font-size:20px}#tourTip{margin-top:8px}
+.tourGo{display:flex;align-items:center;gap:10px;margin-top:14px}.tourGo .link{margin-right:auto;white-space:nowrap}.tourGo .key{min-width:76px}
 #toast{position:fixed;z-index:50;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 32px);width:max-content;background:var(--ink);color:#fff;border-radius:6px;padding:6px 8px 6px 16px;display:flex;gap:10px;align-items:center;min-height:48px}
 #toast button{border:0;background:none;color:var(--yellow);font-weight:700;min-height:44px;padding:0 10px}
 @media(max-width:899px),(max-height:499px){#toast{bottom:calc(var(--nav) + 92px)}}
@@ -514,6 +524,14 @@ dialog h3{font-size:15px;margin:18px 0 8px}
  <div class="row" id="edExtra"><button class="link" type="button" id="edReset">Back to the band's version</button><button class="link" type="button" id="edDelete">Delete song</button></div>
  <div class="two"><button class="key" type="button" id="edCancel">Cancel</button><button class="key dark">Save song</button></div>
  </form>
+</dialog>
+<dialog id="tour" aria-labelledby="tourTitle" aria-describedby="tourText">
+ <svg id="tourHoles" aria-hidden="true"><path fill="rgba(20,22,24,.66)" fill-rule="evenodd"/><path fill="none" stroke="#ffcb2e" stroke-width="3"/></svg>
+ <div class="rack" id="tourCard">
+  <h2 class="bar"><span id="tourTitle"></span><i class="val" id="tourCount"></i></h2>
+  <p id="tourText" aria-live="polite"></p><p class="dim" id="tourTip" hidden></p>
+  <div class="tourGo"><button class="link" id="tourSkip">Skip the tour</button><button class="key" id="tourBack">Back</button><button class="key dark" id="tourNext">Next</button></div>
+ </div>
 </dialog>
 <div id="flashLayer"></div>
 <div id="toast" role="status" hidden><span id="toastText"></span><button id="toastUndo">Undo</button></div>
@@ -2084,9 +2102,71 @@ addEventListener('keydown', e => {
   else if (e.key === 'Escape' && Tab.open) Tab.ask(false);
   else if (e.key === 'Escape' && !$('big').hidden) big(false);
 });
-addEventListener('keyup', e => { if (e.key === ' ' && !tabbing && e.target.matches('button')) e.preventDefault(); });
+addEventListener('keyup', e => { if (e.key === ' ' && !tabbing && e.target.matches('button') && !document.querySelector('dialog[open]')) e.preventDefault(); });
 
-goTo('play'); arrange(); R.all(); idle(); if (!canStore) storeNote();
+/* ------------------------------------------------------------------ *
+ * 17. Tour for the first start. It uses the app itself, so it always shows the real controls.
+ * ------------------------------------------------------------------ */
+const STORE_T = 'bandMetronome.tour';
+const Tour = {
+  // at: the controls to show. The text sits beside the first one. nav: places at the bottom of a phone screen that belong to it.
+  steps() {
+    const w = wide.matches, score = Tab.parts().length > 0;
+    return [
+      {title: 'Welcome', text: "This is the band's metronome and practice app. Six short steps show you around.", next: 'Show me around'},
+      {title: 'Choose a song', text: w ? "Switch between the plain metronome and the band's songs here. \u201cAll songs\u201d opens the list." : "Tap the title to choose one of the band's songs, or just the metronome.", at: w ? ['#top .tabs', '#songList'] : ['#songPick']},
+      {title: 'Pick what to practice', text: 'Tap a section to practice it. \u201cSeveral\u201d combines sections, and Repeat plays them again and again. The green line shows how close your saved tempo is to the goal.', at: ['#songbar']},
+      {title: 'Find your tempo', text: 'Turn the knob, press \u2212 or +, or tap the number to type a tempo. When you can play the section cleanly, save it. The app remembers it for next time.', at: w ? ['#dial', '#dial ~ .tempo', '#saveRow'] : ['#uTempo'], join: true},
+      {title: 'Play along', text: score ? 'Choose your instrument in the tab view, and tap any bar to start there. In the Mixer you set the volumes or switch your own part off.'
+        : "Import the song's MuseScore file (.mscz) once. Then you see your tab and hear the other instruments. Tap any bar of the tab to start there, and set the volumes in the Mixer.", place: 'tabs', nav: ['tabs', 'mixer'], at: w ? ['#mixBox', ...(score ? ['#openTab'] : [])] : score ? ['#tabScroll', '#tabPart'] : ['#noTab']},
+      {title: 'See your progress', text: 'Each tempo you save goes into the history of its section. Under \u201cMy tempos\u201d you see the whole song at a glance.', place: 'tempos', nav: ['tempos'], at: ['#logSec']},
+      {title: 'Train your timing', text: 'A count-in gives you a bar or two to get ready. Silent bars mute everything for a moment, so you can check whether you stay in time.', place: 'setup', nav: ['setup'], at: ['#countSec', '#silSec'], join: true, next: 'Done',
+        tip: `You can open this tour again under \u201cHelp\u201d${w ? '' : ' in Setup'}.` + (navigator.standalone === false ? ' On an iPhone or iPad, add the app to your Home Screen before you save tempos: tap Share, then \u201cAdd to Home Screen\u201d. There it keeps its own tempos and files.' : '')}
+    ];
+  },
+  start(first) {
+    if (wanted) toggle(); this.first = first; this.was = {mode: S.mode, place, y: scrollY}; if (Tab.open) Tab.toggle(false);
+    $('tour').showModal(); this.show(0);
+  },
+  show(n) {
+    this.n = n; if (n && !inSongs()) setMode('songs'); const s = this.steps()[n], last = this.steps().length - 1;
+    if (!wide.matches) goTo(s.place || 'play');
+    $('tourTitle').textContent = s.title; $('tourText').textContent = s.text; $('tourCount').textContent = n ? `${n} of ${last}` : ''; $('tourTip').hidden = !s.tip; $('tourTip').textContent = s.tip || '';
+    $('tourNext').textContent = s.next || 'Next'; $('tourBack').hidden = !n; $('tourSkip').hidden = n === last;
+    const e = s.at && document.querySelector(s.at[0]);
+    if (e && !e.closest('#tab,#top')) { const box = e.getBoundingClientRect(), low = wide.matches ? innerHeight : $('go').getBoundingClientRect().top; if (box.top < 60 || box.bottom > low) scrollBy(0, box.top - (wide.matches ? 90 : 62)); }
+    this.place(s); $('tourNext').focus({preventScroll: true});
+  },
+  // Cuts the holes and finds room for the card: below, above or beside them, otherwise at the bottom
+  place(s = this.steps()[this.n]) {
+    const W = innerWidth, H = innerHeight, box = q => { const b = document.querySelector(q)?.getBoundingClientRect(); return b?.width ? {l: b.left - 5, t: b.top - 5, r: b.right + 5, b: b.bottom + 5} : null; };
+    let holes = (s.at || []).map(box).filter(Boolean); if (s.join && holes.length) holes = [holes.reduce((a, b) => ({l: Math.min(a.l, b.l), t: Math.min(a.t, b.t), r: Math.max(a.r, b.r), b: Math.max(a.b, b.b)}))];
+    const main = holes[0], nav = wide.matches ? null : $('nav').getBoundingClientRect(), side = nav && nav.height > H / 2; // side: the places are on the left, as on a phone held sideways
+    if (nav) holes.push(...(s.nav || []).map(g => box(`#nav [data-go=${g}]`)).filter(Boolean));
+    const path = holes.map(o => { const l = Math.max(2, o.l), t = Math.max(2, o.t), w = Math.min(W - 2, o.r) - l, h = Math.min(H - 2, o.b) - t, q = Math.min(10, w / 2, h / 2); return `M${l + q} ${t}h${w - 2 * q}a${q} ${q} 0 0 1 ${q} ${q}v${h - 2 * q}a${q} ${q} 0 0 1 ${-q} ${q}h${2 * q - w}a${q} ${q} 0 0 1 ${-q} ${-q}v${2 * q - h}a${q} ${q} 0 0 1 ${q} ${-q}z`; }).join('');
+    const [shade, line] = $('tourHoles').children; shade.setAttribute('d', `M0 0H${W}V${H}H0z${path}`); line.setAttribute('d', path);
+    const c = $('tourCard'), L = (side ? nav.right : 0) + 12, R = W - 12, T = 12; const gap = main ? Math.max(main.l - 10 - L, R - main.r - 10) : 0; c.style.width = side && gap >= 280 ? Math.min(gap, 372) + 'px' : '';
+    const w = c.offsetWidth, h = c.offsetHeight, B = (nav && !side && s.nav ? nav.top : H) - 12; let x = L + (R - L - w) / 2, y = T + (B - T - h) / 2;
+    if (main) {
+      const mid = clamp((main.l + main.r - w) / 2, L, Math.max(L, R - w)), across = clamp(main.t, T, Math.max(T, B - h));
+      [x, y] = main.b + 10 + h <= B ? [mid, main.b + 10] : main.t - 10 - h >= T ? [mid, main.t - 10 - h] : main.r + 10 + w <= R ? [main.r + 10, across] : main.l - 10 - w >= L ? [main.l - 10 - w, across] : [mid, Math.max(T, B - h)];
+    }
+    c.style.left = Math.round(x) + 'px'; c.style.top = Math.round(y) + 'px';
+  },
+  // After the first tour the app stays on the song. Later it goes back to where the player was.
+  end() {
+    write(STORE_T, 1); const {mode, place: from, y} = this.was;
+    if (this.first && this.n) { goTo('play'); scrollTo(0, 0); } else { setMode(mode); goTo(from); scrollTo(0, y); }
+  }
+};
+$('tourNext').onclick = () => Tour.n === Tour.steps().length - 1 ? $('tour').close() : Tour.show(Tour.n + 1);
+$('tourBack').onclick = () => Tour.show(Tour.n - 1); $('tourSkip').onclick = () => $('tour').close(); $('tour').addEventListener('close', () => Tour.end());
+for (const [n, on] of [['keydown', true], ['pointerdown', false]]) $('tour').addEventListener(n, () => $('tour').classList.toggle('typing', on));
+$('tour').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); return $('tour').close(); } const by = {ArrowRight: 'tourNext', ArrowLeft: 'tourBack'}[e.key]; if (by && !$(by).hidden && !(by === 'tourNext' && $('tourSkip').hidden)) { e.preventDefault(); $(by).click(); } });
+addEventListener('resize', () => { if ($('tour').open) requestAnimationFrame(() => Tour.show(Tour.n)); });
+$('tourBtn').onclick = () => Tour.start(false);
+
+goTo('play'); arrange(); R.all(); idle(); if (!canStore) storeNote(); if (!read(STORE_T)) Tour.start(true);
 }
 </script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>

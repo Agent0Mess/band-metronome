@@ -8,7 +8,7 @@ A metronome and practice app for our band. It runs in the browser on phones, tab
 - **Home Screen:** on an iPhone or iPad, tap Share, then "Add to Home Screen". On Android, use "Add to Home screen" in the browser menu. Do this before you save presets, because the Home Screen app can keep its own separate settings.
 - **Single file:** `standalone/Band Metronome.html` runs on a computer without a web address. iPhones and iPads need the web link.
 
-On a phone the app has five places at the bottom: **Play**, **Tabs**, **Mixer**, **Tempos** and **Setup**. Tap the title at the top to choose a song or just the metronome. Wider screens show everything at once.
+On a phone the app has five places at the bottom: **Play**, **Tabs**, **Mixer**, **Tempos** and **Setup**. Tap the title at the top to choose a song or just the metronome. Wider screens show everything at once. A short tour explains the app on the first start. You can open it again under **Help** in Setup.
 
 **Songs:** the app has the band's songs with all sections and time signatures. Play one section, several or the whole song. Try a tempo, then save it once you can play it cleanly. Sections with the same name share one tempo. Players can change songs or add their own, which only affects their own copy.
 
