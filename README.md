@@ -8,9 +8,11 @@ A metronome and practice app for our band. It runs in the browser on phones, tab
 - **Home Screen:** on an iPhone or iPad, tap Share, then "Add to Home Screen". On Android, use "Add to Home screen" in the browser menu. Do this before you save presets, because the Home Screen app can keep its own separate settings.
 - **Single file:** `standalone/Band Metronome.html` runs on a computer without a web address. iPhones and iPads need the web link.
 
-**Songs** has the band's songs with all sections and time signatures. Play one section, several or the whole song. Try a tempo, then save it once you can play it cleanly. Sections with the same name share one tempo. Players can change songs or add their own, which only affects their own copy.
+On a phone the app has five places at the bottom: **Play**, **Tabs**, **Mixer**, **Tempos** and **Setup**. Tap the title at the top to choose a song or just the metronome. Wider screens show everything at once.
 
-**Instruments and tabs:** import the MuseScore file (`.mscz`) of a song to play along with the other instruments, each with on/off, solo and volume. The tab view shows frets, rhythm and drum tabs with section labels, and a marker follows the click. MIDI files work too, without tabs. The files stay on the player's device. A file that the app doesn't know becomes a new song.
+**Songs:** the app has the band's songs with all sections and time signatures. Play one section, several or the whole song. Try a tempo, then save it once you can play it cleanly. Sections with the same name share one tempo. Players can change songs or add their own, which only affects their own copy.
+
+**Instruments and tabs:** import the MuseScore file (`.mscz`) of a song to play along with the other instruments, each with on/off, solo and volume. The tab view shows frets, rhythm and drum tabs with section labels, and a marker follows the click. Tap a bar to start there. While a song plays, tapping a bar jumps to it on the next beat. MIDI files work too, without tabs. The files stay on the player's device. A file that the app doesn't know becomes a new song.
 
 Tempos, songs, scores, settings and presets stay on each player's device. "Save backup" and "Load backup" move them to another device or version.
 
@@ -37,6 +39,7 @@ MuseScore and MIDI files don't belong in this repository, because it is public. 
 - [x] Practice mode with sections, tempos and progress
 - [x] MIDI import with instruments, sections and loops
 - [x] MuseScore import with tab view
+- [x] New phone layout, and jumping to a bar in the tab view
 - [ ] More songs
 
 ## Credits
