@@ -10,7 +10,9 @@ A metronome and practice app for our band. It runs in the browser on phones, tab
 
 **Songs** has the band's songs with all sections and time signatures. Play one section, several or the whole song. Try a tempo, then save it once you can play it cleanly. Sections with the same name share one tempo. Players can change songs or add their own, which only affects their own copy.
 
-Tempos, songs, settings and presets stay on each player's device. "Save backup" and "Load backup" move them to another device or version.
+**Instruments:** import the MIDI file of a song to play along with drums, guitars and bass, each with on/off, solo and volume. The file stays on the player's device. A file that the app doesn't know becomes a new song, with sections from its markers.
+
+Tempos, songs, MIDI files, settings and presets stay on each player's device. "Save backup" and "Load backup" move them to another device or version.
 
 ## Change it
 
@@ -20,6 +22,7 @@ Edit `src/metronome.html`, then run `python3 build.py`. It needs Python 3 and no
 | --- | --- |
 | `src/metronome.html` | The app: sounds, timing engine, songs, settings and interface |
 | `src/songs.js` | The band's songs: sections, goal tempos and bars |
+| `sounds-1.json` | The instrument sounds. Give it a new number in `sw.js`, `build.py` and the app when it changes |
 | `src/fonts.css` | The embedded lettering |
 | `build.py` | Builds the two versions below |
 | `index.html` | Hosted version, built |
@@ -32,7 +35,10 @@ MIDI files don't belong in this repository, because it is public. `.gitignore` l
 
 - [x] Metronome
 - [x] Practice mode with sections, tempos and progress
+- [x] MIDI import with instruments, sections and loops
 - [ ] More songs
-- [ ] MIDI import with instruments, sections and loops
 
-Lettering: TeX Gyre Heros by GUST e-foundry, GUST Font License.
+## Credits
+
+- Instrument sounds: FluidR3 GM by Frank Wen, as prepared by Benjamin Gleitzman ([midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts)) and, for the drums, Paul Rosen ([fork](https://github.com/paulrosen/midi-js-soundfonts)). [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/us/). The app uses a selection of notes, trims their start and loops long ones.
+- Lettering: TeX Gyre Heros by GUST e-foundry, GUST Font License.
