@@ -3,8 +3,8 @@
 const CACHE = 'band-metronome-2';
 const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const path = f => new URL(f, location).pathname;
-// The instrument sounds are large and never change under this name, so they are saved on first use and not fetched again.
-const HOME = path('./'), SOUNDS = path('sounds-1.json'), SAVED = new Set([...FILES.map(path), SOUNDS]);
+// The instrument sounds are large and never change under these names, so they are saved on first use and not fetched again.
+const HOME = path('./'), SOUNDS = [path('sounds-1.json'), path('drums-1.json')], SAVED = new Set([...FILES.map(path), ...SOUNDS]);
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));
@@ -35,7 +35,7 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE), saved = await cache.match(key);
     if (!saved) return refresh(cache, key);
-    if (key !== SOUNDS) e.waitUntil(refresh(cache, key, saved.clone(), e.resultingClientId).catch(() => {}));
+    if (!SOUNDS.includes(key)) e.waitUntil(refresh(cache, key, saved.clone(), e.resultingClientId).catch(() => {}));
     return saved;
   })());
 });

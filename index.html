@@ -1211,14 +1211,20 @@ const Files = (() => {
 const soundFor = p => p.drums ? 'drums' : p.program === 29 ? 'over' : p.program === 30 ? 'dist' : p.program >= 24 && p.program < 32 ? 'clean' : p.program >= 32 && p.program < 40 ? 'pick' : 'piano';
 const Kit = (() => {
   let data; const ready = new Map();
-  const load = () => data ||= (async () => { const e = $('soundData'); if (e) return JSON.parse(e.textContent); const r = await fetch('sounds-1.json'); if (!r.ok) throw Error('sounds'); return r.json(); })().catch(e => { data = null; throw e; });
+  // Two files: the instruments, and the drum kit with several real hits for each drum. In the kit, each hit is [sound, gain, layer], layer 0 soft to 2 hard.
+  const file = async (id, name) => { const e = $(id); if (e) return JSON.parse(e.textContent); const r = await fetch(name); if (!r.ok) throw Error('sounds'); return r.json(); };
+  const load = () => data ||= Promise.all([file('soundData', 'sounds-1.json'), file('drumData', 'drums-1.json')]).then(([all, kit]) => { for (const [k, v] of Object.entries(kit)) all.drums[k] = typeof v === 'number' ? kit[v] : v; return all; }).catch(e => { data = null; throw e; });
   const nearest = (keys, k) => keys.reduce((a, b) => Math.abs(b - k) < Math.abs(a - k) ? b : a);
   async function decode(sound, key) {
-    const [b64, cents] = (await load())[sound][key], raw = Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer, O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const own = (await load())[sound][key]; if (!Array.isArray(own[0])) return decodeOne(sound, own);
+    const hits = await Promise.all(own.map(async ([b64, gain, layer]) => ({...await decodeOne(sound, [b64, 0], .15), gain, layer}))); return {...hits[0], hits};
+  }
+  async function decodeOne(sound, [b64, cents], quiet = sound === 'drums' ? .02 : .1) {
+    const raw = Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer, O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     const a = await new Promise((ok, no) => { const r = new O(1, 1, RATE).decodeAudioData(raw, ok, no); r?.catch?.(no); });
     const chans = sound === 'drums' ? a.numberOfChannels : 1, main = a.getChannelData(0); let peak = 0; for (const x of main) peak = Math.max(peak, Math.abs(x));
-    // Every sound starts where you begin to hear it, so that all instruments are on time.
-    let from = main.findIndex(x => Math.abs(x) > peak * (sound === 'drums' ? .02 : .1)); from = Math.max(0, from - Math.round(RATE * (sound === 'drums' ? .001 : .004)));
+    // Every sound starts where you begin to hear it, so that all instruments are on time. Compression leaves a faint noise just before a hit, which must not count.
+    let from = main.findIndex(x => Math.abs(x) > peak * quiet); from = Math.max(0, from - Math.round(RATE * (sound === 'drums' ? .001 : .004)));
     let to = main.length; if (sound === 'drums') { while (to > from + 999 && Math.abs(main[to - 1]) < peak * .002) to--; }
     const n = to - from, out = new O(1, 1, RATE).createBuffer(chans, n, RATE), loop = sound !== 'drums' && sound !== 'mute' && n > RATE * 2.6 ? [1.3, 2.5] : null;
     for (let c = 0; c < chans; c++) {
@@ -1238,6 +1244,12 @@ const Kit = (() => {
     }
   };
 })();
+
+// Picks a hit that fits the loudness, never the same one twice in a row, so that rolls and hi-hats don't sound like a machine
+function drumHit(s, vel) {
+  if (!s.hits) return {buffer: s.buffer, rate: s.rate, gain: 1}; const want = vel < 62 ? 0 : vel <= 92 ? 1 : 2, far = Math.min(...s.hits.map(h => Math.abs(h.layer - want))), all = s.hits.filter(h => Math.abs(h.layer - want) === far), fresh = all.length > 1 ? all.filter(h => h !== s.hits.last) : all;
+  const h = s.hits.last = fresh[Math.floor(Math.random() * fresh.length)]; return {buffer: h.buffer, rate: h.rate * (.995 + Math.random() * .01), gain: h.gain * (.95 + Math.random() * .1)};
+}
 
 const Band = {
   id: null, midi: null, name: '', ok: false, maps: [], failed: false,
@@ -1269,7 +1281,8 @@ const Band = {
     return this.midi.grid[this.starts[section] + bar][beat].map(n => { const s = this.maps[n.part]?.[n.key], kind = m.parts[n.part].sound; if (!s) return null;
       // Palm mutes: a recorded one for the clean guitar, a darker and shorter note for the other sounds
       if (n.mute) { const q = this.muted?.[n.part]?.[n.key], len = n.dead ? Math.min(n.len, .12) : n.len; return {part: n.part, at: n.at, len, loop: null, hat: null, gain: (n.vel / 100) ** 1.5 * (q ? 2.3 : KIT[kind][1] * 2.1), ...(q ? {buffer: q.buffer, rate: q.rate} : {buffer: s.buffer, rate: s.rate, tone: kind === 'pick' || kind === 'finger' ? 500 : 850, decay: .11})}; }
-      return {part: n.part, at: n.at, len: kind === 'drums' ? null : n.len, buffer: s.buffer, rate: s.rate, loop: s.loop, gain: (n.vel / 100) ** 1.5 * KIT[kind][1], hat: kind === 'drums' ? {42: 'close', 44: 'close', 46: 'open'}[n.key] : null};
+      if (kind === 'drums') { const h = drumHit(s, n.vel); return {part: n.part, at: n.at, len: null, loop: null, buffer: h.buffer, rate: h.rate, gain: (n.vel / 100) ** 1.5 * KIT.drums[1] * h.gain, hat: {42: 'close', 44: 'close', 46: 'open'}[n.key]}; }
+      return {part: n.part, at: n.at, len: n.len, buffer: s.buffer, rate: s.rate, loop: s.loop, gain: (n.vel / 100) ** 1.5 * KIT[kind][1], hat: null};
     }).filter(Boolean);
   }
 };
@@ -1827,7 +1840,7 @@ R.band = () => {
     s.onchange = () => { p.sound = s.value; set(); Band.prepare().catch(noSounds); }; return el('label', {className: 'pick'}, el('span', {textContent: p.name}), s);
   });
   const notes = [Band.midi.jumps && 'The score has jumps such as D.S. or coda. Please check the order of the sections.', Band.midi.strange?.length && 'Not shown or played yet: ' + Band.midi.strange.join(', ') + '.'].filter(Boolean).map(t => el('p', {className: 'dim', textContent: t}));
-  $('bandFile').replaceChildren(...sounds, file, ...notes, el('div', {className: 'row'}, pick('Import a new version'), remove));
+  $('bandFile').replaceChildren(...sounds, file, ...notes, ...(m.parts.some(p => p.sound === 'drums') ? [el('p', {className: 'dim', textContent: 'Drum samples provided by DrumGizmo.org'})] : []), el('div', {className: 'row'}, pick('Import a new version'), remove));
   box.replaceChildren(row(m.click, 'Click'), ...m.parts.map((p, i) => rows[i] = row(p, p.name, true))); quiet();
 };
 const noSounds = () => toast("The instrument sounds couldn't load. Check your internet connection, then press Start again.");

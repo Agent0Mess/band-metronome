@@ -14,9 +14,10 @@ HEAD = '<meta name="theme-color" content="#e9e9e7">'
 END = '</body>'
 assert page.count('/*FONTS*/') == 1 and page.count('/*SONGS*/') == 1 and page.count(HEAD) == 1 and page.count(END) == 1
 page = page.replace('/*FONTS*/', fonts).replace('/*SONGS*/', songs)
-# The single file carries the instrument sounds inside. The hosted version loads them from sounds-1.json.
+# The single file carries the instrument sounds inside. The hosted version loads them from sounds-1.json and drums-1.json.
 sounds = (here / 'sounds-1.json').read_text(encoding='utf-8')
-single = page.replace('<script>\n{', '<script type="application/json" id="soundData">' + sounds + '</script>\n<script>\n{', 1)
+drums = (here / 'drums-1.json').read_text(encoding='utf-8')
+single = page.replace('<script>\n{', '<script type="application/json" id="soundData">' + sounds + '</script>\n<script type="application/json" id="drumData">' + drums + '</script>\n<script>\n{', 1)
 assert 'id="soundData"' in single
 (here / 'standalone/Band Metronome.html').write_text(single, encoding='utf-8')
 

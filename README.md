@@ -26,6 +26,7 @@ Edit `src/metronome.html`, then run `python3 build.py`. It needs Python 3 and no
 | --- | --- |
 | `src/metronome.html` | The app: sounds, timing engine, songs, settings and interface |
 | `src/songs.js` | The band's songs: sections, goal tempos and bars |
+| `drums-1.json` | The drum kit. Same rule as below |
 | `sounds-1.json` | The instrument sounds. Give it a new number in `sw.js`, `build.py` and the app when it changes |
 | `src/fonts.css` | The embedded lettering |
 | `build.py` | Builds the two versions below |
@@ -46,5 +47,6 @@ MuseScore and MIDI files don't belong in this repository, because it is public. 
 
 ## Credits
 
-- Instrument sounds: FluidR3 GM by Frank Wen, as prepared by Benjamin Gleitzman ([midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts)) and, for the drums, Paul Rosen ([fork](https://github.com/paulrosen/midi-js-soundfonts)). [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/us/). The app uses a selection of notes, trims their start and loops long ones.
+- Drums: [MuldjordKit](https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html) by Lars Muldjord, FreePats version. Drum samples provided by [DrumGizmo.org](https://drumgizmo.org). [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: a selection of hits, trimmed, equalized, balanced and compressed; the splash and two toms are made from other drums of the kit at a different pitch.
+- Other instrument sounds: FluidR3 GM by Frank Wen, as prepared by Benjamin Gleitzman ([midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts)) and, for the drums, Paul Rosen ([fork](https://github.com/paulrosen/midi-js-soundfonts)). [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/us/). The app uses a selection of notes, trims their start and loops long ones.
 - Lettering: TeX Gyre Heros by GUST e-foundry, GUST Font License.
