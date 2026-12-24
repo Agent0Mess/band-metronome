@@ -856,7 +856,15 @@ const logOf = (id, name) => progress[id] && Object.hasOwn(progress[id], name) ? 
 const savedTempo = name => logOf(song().id, name).at(-1)?.[1] ?? null;
 const goalOf = name => song().sections.find(s => s.name === name).bpm;
 const trial = new Map(), trialKey = name => song().id + ' ' + name; // tempos that are being tried but not saved
-const playTempo = s => trial.get(trialKey(s.name)) ?? savedTempo(s.name) ?? s.bpm;
+const ownTempo = (name, tries) => (tries ? trial.get(trialKey(name)) : null) ?? savedTempo(name), ratio = (s, tries) => { const t = ownTempo(s.name, tries); return t == null ? 1 : t / goalOf(s.name); };
+// The sections that a tempo change counts for: the ones that are chosen for playback
+const chosen = () => S.scope === 'one' ? [here()] : song().sections.filter((_, i) => inPlay(i));
+const chosenName = () => S.scope === 'whole' ? 'the whole song' : S.scope === 'several' && picked.size > 1 ? picked.size + ' sections' : chosen()[0].name;
+// Several sections play at one tempo, set by the slowest of them. It is kept as a share of the goal, so the tempo changes in the score stay in proportion.
+function playTempo(s, tries = true) {
+  const own = ownTempo(s.name, tries) ?? s.bpm, t = S.scope === 'one' ? own : s.bpm * Math.min(...chosen().map(x => ratio(x, tries)));
+  return Math.round((Math.abs(own - t) < .11 ? own : t) * 10) / 10; // saved tempos are rounded, which must not add up
+}
 const T = () => inSongs() ? playTempo(here()) : S.bpm;
 
 const songMeter = (n, d) => (S.songMeters[song().id] ||= {})[n + '/' + d] ||= newMeter(n, d, song().groups[n + '/' + d]);
@@ -1290,7 +1298,7 @@ const R = {
     const t = String(T()); $('bpm').textContent = t; $('bpm').className = t.length > 3 ? 'long' : '';
     $('cap').setAttribute('aria-label', `Tempo ${t}. Tap to type a tempo.`);
     $('fader').value = T(); $('turn').setAttribute('transform', `rotate(${T() * 3.6 % 360} 160 160)`); R.info();
-    $('hTempo').textContent = inSongs() ? 'Tempo of ' + here().name : 'Tempo'; $('vTempo').textContent = inSongs() ? `${Math.round(T() / here().bpm * 100)}% of the goal` : '';
+    $('hTempo').textContent = inSongs() ? 'Tempo of ' + (S.scope === 'whole' ? 'the song' : chosenName()) : 'Tempo'; $('vTempo').textContent = inSongs() ? `${Math.round(T() / here().bpm * 100)}% of the goal` : '';
   },
   info() {
     $('bigInfo').textContent = `${T()} BPM, ${N()}/${D()}`; $('tabInfo').textContent = inSongs() ? `${here().name}, ${T()} BPM` : '';
@@ -1388,7 +1396,8 @@ function setBpm(v) {
   v = clamp(Math.round(v * 10) / 10, 20, 300);
   if (v === 300) panda("300 BPM. That's not a tempo, that's a bin falling down the stairs."); if (v === 20) panda('20 BPM. The next beat arrives after garbage day.');
   if (inSongs()) { // only a try: "Save" makes it the player's tempo
-    const {name, bpm} = here(), k = trialKey(name); if (v === (savedTempo(name) ?? bpm)) trial.delete(k); else trial.set(k, v);
+    const h = here(), all = chosen(), goals = all.map(s => s.bpm), part = clamp(v / h.bpm, 20 / Math.min(...goals), 300 / Math.max(...goals));
+    for (const s of all) if (v === playTempo(h, false)) trial.delete(trialKey(s.name)); else trial.set(trialKey(s.name), S.scope === 'one' ? v : goalOf(s.name) * part);
     R.tempo(); R.saveRow(); return;
   }
   S.bpm = v; R.tempo(); $('unitHelp').textContent = $('unitHelp').textContent.replace(/= [\d.]+\. /, `= ${S.bpm}. `); save();
@@ -1603,10 +1612,13 @@ Object.assign(R, {
   },
   barNow() { [...$('barMap').children].forEach((e, i) => e.classList.toggle('on', Engine.playing && i === barNow)); },
   saveRow() {
-    const name = here().name, t = T(), was = savedTempo(name);
-    $('saveText').textContent = was ? `Your tempo for ${name}: ${was}` : `No saved tempo for ${name} yet`;
-    $('backBtn').hidden = t === (was ?? goalOf(name)); $('backBtn').textContent = 'Back to ' + (was ?? goalOf(name));
-    $('saveBtn').disabled = was === t; $('saveBtn').textContent = was === t ? 'Saved' : 'Save ' + t;
+    const t = T(), was = playTempo(here(), false), all = chosen(), name = chosenName(), many = uniqueNames({sections: all}).length > 1;
+    const low = all.reduce((a, b) => ratio(b, false) < ratio(a, false) ? b : a), saved = savedTempo(low.name), none = !all.some(s => savedTempo(s.name)), news = toSave().length;
+    const same = many && all.every(s => savedTempo(s.name) && ratio(s, false) - ratio(low, false) < .001);
+    $('saveText').textContent = none ? `No saved tempo for ${many && S.scope !== 'whole' ? 'these sections' : name} yet` : many && !news && t < was ? 'All saved faster. To lower a section, choose it alone.'
+      : !many || same ? `Your tempo for ${name}: ${was}` : `Slowest section: ${low.name}, ${saved ? 'saved at ' + saved : 'goal ' + low.bpm}`;
+    $('backBtn').hidden = t === was; $('backBtn').textContent = 'Back to ' + was;
+    $('saveBtn').disabled = !news; $('saveBtn').textContent = news || t !== was ? 'Save ' + t : 'Saved';
   },
   mine() {
     const s = song(), st = standing(s);
@@ -1662,12 +1674,12 @@ function setFocus(i) { focus = clamp(i, 0, song().sections.length - 1); barNow =
 function choose(i) {
   if (S.scope === 'several') { if (picked.has(i)) { if (picked.size > 1) picked.delete(i); } else picked.add(i); }
   else { picked = new Set([i]); if (Engine.playing) Practice.jump = i; }
-  if (Engine.playing) R.strip(); else setFocus(i);
+  if (Engine.playing) { R.strip(); R.tempo(); R.saveRow(); } else setFocus(S.scope === 'several' && !picked.has(i) ? Math.min(...picked) : i);
   if (Tab.open) { Tab.dim(); if (!Engine.playing) Tab.still(); }
 }
 function setScope(v) {
   if (v === 'one' || (v === 'several' && !picked.size)) picked = new Set([focus]);
-  S.scope = v; save(); R.song(); if (!Engine.playing) idle(); if (Tab.open) Tab.dim();
+  S.scope = v; save(); R.song(); R.tempo(); R.saveRow(); if (!Engine.playing) idle(); if (Tab.open) Tab.dim();
 }
 $('repeat').onclick = () => { S.loop[S.scope] = !S.loop[S.scope]; $('repeat').setAttribute('aria-pressed', S.loop[S.scope]); save(); };
 
@@ -1682,12 +1694,21 @@ function changeProgress(change, message) {
   const was = copy(progress); change(progress); storeProgress(); const show = () => { R.song(); R.saveRow(); R.mine(); R.log(); R.tempo(); };
   show(); toast(message, () => { progress = was; storeProgress(); show(); });
 }
+// What "Save" would store. With several sections, one that is already saved faster keeps its tempo.
+function toSave() {
+  const names = uniqueNames({sections: chosen()});
+  return names.map(n => [n, playTempo({name: n, bpm: goalOf(n)})]).filter(([n, t]) => { const was = savedTempo(n); return names.length > 1 ? !(was >= t) : was !== t; });
+}
 $('saveBtn').onclick = () => {
-  const {name} = here(), t = T(), id = song().id, day = today(), whole = uniqueNames(song()).every(n => (n === name ? t : savedTempo(n)) >= goalOf(n));
-  changeProgress(p => { const log = (p[id] ||= {})[name] ||= []; if (log.at(-1)?.[0] === day) log.pop(); log.push([day, t]); trial.delete(trialKey(name)); }, whole ? `Saved ${t} BPM. The whole song is at the goal tempo. Somebody open the good bin!` : t >= goalOf(name) ? `Saved ${t} BPM. ${name} is at the goal tempo.` : `Saved ${t} BPM for ${name}`);
+  const t = T(), id = song().id, day = today(), list = new Map(toSave()), all = chosen(), kept = uniqueNames({sections: all}).filter(n => !list.has(n) && savedTempo(n) > playTempo({name: n, bpm: goalOf(n)})).length, atGoal = n => (list.get(n) ?? savedTempo(n)) >= goalOf(n), whole = uniqueNames(song()).every(atGoal);
+  const done = all.length > 1 ? `Saved ${t} BPM for ${chosenName()}` + (kept ? `. ${kept === 1 ? 'One section is' : kept + ' sections are'} already faster and ${kept === 1 ? 'keeps its' : 'keep their'} tempo.` : '') : t >= all[0].bpm ? `Saved ${t} BPM. ${all[0].name} is at the goal tempo.` : `Saved ${t} BPM for ${all[0].name}`;
+  changeProgress(p => {
+    for (const [name, v] of list) { const log = (p[id] ||= {})[name] ||= []; if (log.at(-1)?.[0] === day) log.pop(); log.push([day, v]); }
+    for (const s of all) trial.delete(trialKey(s.name));
+  }, whole ? `Saved ${t} BPM. The whole song is at the goal tempo. Somebody open the good bin!` : done);
   $('toastRac').style.display = whole ? '' : 'none';
 };
-$('backBtn').onclick = () => { trial.delete(trialKey(here().name)); R.tempo(); R.saveRow(); };
+$('backBtn').onclick = () => { for (const s of chosen()) trial.delete(trialKey(s.name)); R.tempo(); R.saveRow(); };
 
 function setMode(m) { if (m === S.mode) return; if (wanted) toggle(); S.mode = m; save(); shown = {n: 0, d: 0}; R.all(); idle(); }
 $('tabMetro').onclick = () => setMode('metronome'); $('tabSongs').onclick = () => setMode('songs');
@@ -2162,7 +2183,7 @@ const Tour = {
       {title: 'Welcome', text: "This is the band's metronome and practice app. Six short steps show you around.", next: 'Show me around'},
       {title: 'Choose a song', text: w ? "Switch between the plain metronome and the band's songs here. \u201cAll songs\u201d opens the list." : "Tap the title to choose one of the band's songs, or just the metronome.", at: w ? ['#top .tabs', '#songList'] : ['#songPick']},
       {title: 'Pick what to practice', text: 'Tap a section to practice it. \u201cSeveral\u201d combines sections, and Repeat plays them again and again. The green line shows how close your saved tempo is to the goal.', at: ['#songbar']},
-      {title: 'Find your tempo', text: 'Turn the knob, press \u2212 or +, or tap the number to type a tempo. When you can play the section cleanly, save it. The app remembers it for next time.', at: w ? ['#dial', '#dial ~ .tempo', '#saveRow'] : ['#uTempo'], join: true},
+      {title: 'Find your tempo', text: 'Turn the knob, press \u2212 or +, or tap the number to type a tempo. It counts for all sections you have chosen to play. When you can play them cleanly, save it. The app remembers it for next time.', at: w ? ['#dial', '#dial ~ .tempo', '#saveRow'] : ['#uTempo'], join: true},
       {title: 'Play along', text: score ? 'Choose your instrument in the tab view, and tap any bar to start there. In the Mixer you set the volumes or switch your own part off.'
         : "Import the song's MuseScore file (.mscz) once. Then you see your tab and hear the other instruments. Tap any bar of the tab to start there, and set the volumes in the Mixer.", place: 'tabs', nav: ['tabs', 'mixer'], at: w ? ['#mixBox', ...(score ? ['#openTab'] : [])] : score ? ['#tabScroll', '#tabPart'] : ['#noTab']},
       {title: 'See your progress', text: 'Each tempo you save goes into the history of its section. Under \u201cMy tempos\u201d you see the whole song at a glance.', place: 'tempos', nav: ['tempos'], at: ['#logSec']},
