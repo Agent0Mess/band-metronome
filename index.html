@@ -618,9 +618,35 @@ const Engine = (() => {
   // The delay between the clock and the speaker, as the browser reports it. Some devices report far too much, so it is not trusted beyond a quarter of a second.
   const lag = () => clamp(ctx?.outputLatency || ctx?.baseLatency || 0, 0, .25);
   const levels = [], parts = []; // volume and left-right position of each instrument
+  // The guitar amp. Everything one guitar plays runs through it together, so chords break up like in a real amp and soft notes stay cleaner.
+  const AMPS = {over: {drive: 2.06, out: 0.378, room: .35}, dist: {drive: 5.16, out: 0.173, room: .3}}; let tubes, roomSound;
+  let late = 0, measured; // the tubes delay the sound by a few milliseconds, different in each browser. Guitar notes start that much earlier
+  function amp({drive, out, room}, ctx) {
+    const eq = (type, frequency, gain = 0, q = .7) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = frequency; f.gain.value = gain; f.Q.value = q; return f; };
+    const vol = v => { const g = ctx.createGain(); g.gain.value = v; return g; }, chain = (...a) => { a.reduce((p, q) => (p.connect(q), q)); return a.at(-1); };
+    // A tube bends one half of the wave a little more than the other
+    tubes ||= [.25, -.12].map(bias => { const knee = x => x / (1 + Math.abs(x) ** 2.6) ** (1 / 2.6); return Float32Array.from({length: 4097}, (_, i) => knee(i / 256 - 8 + bias) - knee(bias)); });
+    const tube = i => { const w = ctx.createWaveShaper(); w.curve = tubes[i]; w.oversample = '4x'; return w; };
+    if (!roomSound) try { // measure the delay once, with a single tick through both tubes
+      const test = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 4096, ctx.sampleRate), tick = test.createBufferSource(), pair = [0, 1].map(i => { const w = test.createWaveShaper(); w.curve = tubes[i]; w.oversample = '4x'; return w; });
+      tick.buffer = test.createBuffer(1, 1, ctx.sampleRate); tick.buffer.getChannelData(0)[0] = .5; tick.connect(pair[0]); pair[0].connect(pair[1]); pair[1].connect(test.destination); tick.start();
+      const done = b => { const d = b.getChannelData(0), top = d.reduce((m, v, i) => Math.abs(v) > Math.abs(d[m]) ? i : m, 0); late = Math.min(.03, top / ctx.sampleRate); };
+      measured = new Promise(ok => { test.oncomplete = e => { done(e.renderedBuffer); ok(); }; setTimeout(ok, 300); test.startRendering()?.catch?.(ok); });
+    } catch {}
+    if (!roomSound) { // a small room
+      const n = Math.round(ctx.sampleRate * .22), d = (roomSound = ctx.createBuffer(1, n, ctx.sampleRate)).getChannelData(0); let k = 7;
+      for (let i = 0; i < n; i++) { k = k * 16807 % 2147483647; d[i] = i > 250 ? (k / 1073741823.5 - 1) * Math.exp(-i / ctx.sampleRate * 26) : 0; }
+    }
+    const input = vol(1), output = vol(out), air = ctx.createConvolver(); air.buffer = roomSound;
+    const end = chain(input, eq('highpass', 110), eq('lowshelf', 200, -3), eq('peaking', 750, 4), eq('peaking', 2600, -9), vol(drive / 8), tube(0), eq('highpass', 60), eq('lowpass', 7500), vol(1.5 / 8), tube(1), // guitar into two tubes
+      eq('highpass', 60), eq('peaking', 115, 2, .9), eq('peaking', 420, -2, .9), eq('peaking', 1300, 2), eq('peaking', 2700, 4), eq('lowpass', 5200, 0, .75), eq('lowpass', 6800, 0, .6)); // speaker cabinet
+    end.connect(output); chain(end, eq('lowpass', 3800), air, vol(room), output); return {input, output};
+  }
   function part(i) {
-    if (!parts[i]) { const g = ctx.createGain(), p = ctx.createStereoPanner?.(); g.gain.value = levels[i]?.gain ?? 1; if (p) { p.pan.value = levels[i]?.pan ?? 0; g.connect(p); p.connect(band); } else g.connect(band); parts[i] = {g, p}; }
-    return parts[i];
+    if (!parts[i]) { const g = ctx.createGain(), p = ctx.createStereoPanner?.(); g.gain.value = levels[i]?.gain ?? 1; if (p) { p.pan.value = levels[i]?.pan ?? 0; g.connect(p); p.connect(band); } else g.connect(band); parts[i] = {g, p, in: g, amp: null}; }
+    const q = parts[i], kind = levels[i]?.amp || null; // each guitar has its own amp, in front of its volume control
+    if (q.amp !== kind) { q.unit?.output.disconnect(); q.unit = kind && amp(AMPS[kind], ctx); q.unit?.output.connect(q.g); q.in = q.unit ? q.unit.input : q.g; q.amp = kind; }
+    return q;
   }
   function wake() { open(); return ctx.state === 'running' ? Promise.resolve() : Promise.race([ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 1500))]); }
 
@@ -636,11 +662,11 @@ const Engine = (() => {
   // Instrument notes. Times and lengths are in beats of spb seconds.
   const notes = new Set();
   function note(n, beatTime, spb) {
-    const t = Math.max(beatTime + n.at * spb, ctx.currentTime), s = ctx.createBufferSource(), g = ctx.createGain(), v = {s, g, t, gain: n.gain, decay: n.decay, end: n.len == null ? Infinity : t + n.len * spb, hat: n.hat};
+    const to = part(n.part), when = beatTime + n.at * spb - (to.amp ? late : 0), t = Math.max(when, ctx.currentTime), s = ctx.createBufferSource(), g = ctx.createGain(), v = {s, g, t, gain: n.gain, decay: n.decay, end: n.len == null ? Infinity : t + n.len * spb, hat: n.hat};
     if (n.hat) for (const o of notes) if (o.hat === 'open' && o.t < t) fade(o, t);
     s.buffer = n.buffer; s.playbackRate.value = n.rate; if (n.loop) { s.loop = true; [s.loopStart, s.loopEnd] = n.loop; }
     g.gain.setValueAtTime(n.gain, t); if (n.decay) g.gain.setTargetAtTime(0, t + .01, n.decay); if (n.len != null) { g.gain.setValueAtTime(level(v, v.end), v.end); g.gain.linearRampToValueAtTime(0, v.end + .035); }
-    if (n.tone) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = n.tone; s.connect(f); f.connect(g); } else s.connect(g); g.connect(part(n.part).g); s.start(t); if (n.len != null) s.stop(v.end + .04);
+    if (n.tone) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = n.tone; s.connect(f); f.connect(g); } else s.connect(g); g.connect(to.in); s.start(t); if (n.len != null) s.stop(v.end + .04);
     notes.add(v); s.onended = () => { notes.delete(v); g.disconnect(); };
   }
   const level = (v, t) => v.decay ? v.gain * Math.exp(-Math.max(0, t - v.t - .01) / v.decay) : v.gain;
@@ -685,7 +711,7 @@ const Engine = (() => {
   return {
     async start(src) {
       const mine = ++starting;
-      await wake();
+      await wake(); levels.forEach((l, i) => { if (l?.amp) part(i); }); await measured;
       if (mine !== starting) return false;
       if (ctx.state !== 'running') return false;
       source = src; bar = beat = k = 0; newBar = ended = false; shown.length = 0; playing = true;
@@ -703,7 +729,7 @@ const Engine = (() => {
     async preview(sound_, level) { await wake(); if (ctx.state === 'running') sound({sound: sound_, level, gain: 1, free: true}, ctx.currentTime + .005); },
     unlock() { open(); if (ctx.state !== 'running') ctx.resume().catch(() => {}); },
     set click(v) { click = v; if (clicks) clicks.gain.setTargetAtTime(v, ctx.currentTime, .015); },
-    part(i, gain, pan) { levels[i] = {gain, pan}; if (parts[i]) { parts[i].g.gain.setTargetAtTime(gain, ctx.currentTime, .015); if (parts[i].p) parts[i].p.pan.value = pan; } },
+    part(i, gain, pan, amp) { levels[i] = {gain, pan, amp}; if (parts[i]) { parts[i].g.gain.setTargetAtTime(gain, ctx.currentTime, .015); if (parts[i].p) parts[i].p.pan.value = pan; } },
     set volume(v) { volume = v; if (out) out.gain.setTargetAtTime(v, ctx.currentTime, .015); },
     get playing() { return playing; },
     // What the ear hears right now, so that the lights match the sound and not the schedule.
@@ -718,7 +744,7 @@ const Engine = (() => {
  * 3. Settings and saving
  * ------------------------------------------------------------------ */
 // Recorded sounds. gain makes the instruments sit together, as in the listening samples.
-const KIT = {drums: ['Drums', 10.5], clean: ['Clean guitar', 2.1], over: ['Overdrive guitar', 2.3], dist: ['Distortion guitar', 1.8], pick: ['Bass, pick', 3.9], finger: ['Bass, finger', 4.4], piano: ['Piano', 2.7]};
+const KIT = {drums: ['Drums', 10.5], clean: ['Clean guitar', 2.1], over: ['Light crunch guitar', 2.1], dist: ['Crunch guitar', 2.1], pick: ['Bass, pick', 3.9], finger: ['Bass, finger', 4.4], piano: ['Piano', 2.7]};
 const STORE = 'bandMetronome.settings', STORE_P = 'bandMetronome.presets';
 const UNITS = [.5, 1, 1.5, 2], DENOMS = [2, 4, 8, 16], SUBS = ['1', '2', '3', '4', 's'];
 const FRESH = {bpm: 100, unit: 1, n: 4, d: 4, meters: {}, sub: '1', swing: 67, subVol: 70, vol: 90,
@@ -1209,6 +1235,7 @@ const Files = (() => {
 })();
 
 const soundFor = p => p.drums ? 'drums' : p.program === 29 ? 'over' : p.program === 30 ? 'dist' : p.program >= 24 && p.program < 32 ? 'clean' : p.program >= 32 && p.program < 40 ? 'pick' : 'piano';
+const isGuitar = sound => /^(clean|over|dist)$/.test(sound); // both crunch sounds are the clean guitar through the amp
 const Kit = (() => {
   let data; const ready = new Map();
   // Two files: the instruments, and the drum kit with several real hits for each drum. In the kit, each hit is [sound, gain, layer], layer 0 soft to 2 hard.
@@ -1268,18 +1295,18 @@ const Band = {
   // Sets the volume of the click and of each instrument
   mix() {
     if (!inSongs() || !this.ok) { Engine.click = 1; return; }
-    const m = this.settings(), solo = m.parts.some(p => p.solo), guitars = m.parts.filter(p => /^(clean|over|dist)$/.test(p.sound)); Engine.click = m.click.on ? (m.click.vol / 100) ** 1.6 : 0;
-    m.parts.forEach((p, i) => Engine.part(i, (solo ? p.solo : p.on) ? (p.vol / 100) ** 1.6 : 0, guitars.length > 1 && guitars.includes(p) ? guitars.indexOf(p) % 2 ? .35 : -.35 : 0));
+    const m = this.settings(), solo = m.parts.some(p => p.solo), guitars = m.parts.filter(p => isGuitar(p.sound)); Engine.click = m.click.on ? (m.click.vol / 100) ** 1.6 : 0;
+    m.parts.forEach((p, i) => Engine.part(i, (solo ? p.solo : p.on) ? (p.vol / 100) ** 1.6 : 0, guitars.length > 1 && guitars.includes(p) ? guitars.indexOf(p) % 2 ? .35 : -.35 : 0, /^(over|dist)$/.test(p.sound) ? p.sound : null));
   },
   async prepare() {
     if (!this.ok) return; const id = this.id, m = this.settings();
-    const maps = await Promise.all(this.midi.parts.map((p, i) => Kit.ready(m.parts[i].sound, p.keys))), soft = this.midi.score, muted = await Promise.all(this.midi.parts.map((p, i) => soft && m.parts[i].sound === 'clean' ? Kit.ready('mute', p.keys) : null));
+    const maps = await Promise.all(this.midi.parts.map((p, i) => Kit.ready(isGuitar(m.parts[i].sound) ? 'clean' : m.parts[i].sound, p.keys))), soft = this.midi.score, muted = await Promise.all(this.midi.parts.map((p, i) => soft && isGuitar(m.parts[i].sound) ? Kit.ready('mute', p.keys) : null));
     if (this.id === id) { this.maps = maps; this.muted = muted; }
   },
   notes(section, bar, beat) {
     if (!this.ok || !this.maps.length) return null; const m = S.mix[this.id];
     return this.midi.grid[this.starts[section] + bar][beat].map(n => { const s = this.maps[n.part]?.[n.key], kind = m.parts[n.part].sound; if (!s) return null;
-      // Palm mutes: a recorded one for the clean guitar, a darker and shorter note for the other sounds
+      // Palm mutes: a recorded one for the guitars, a darker and shorter note for the other sounds
       if (n.mute) { const q = this.muted?.[n.part]?.[n.key], len = n.dead ? Math.min(n.len, .12) : n.len; return {part: n.part, at: n.at, len, loop: null, hat: null, gain: (n.vel / 100) ** 1.5 * (q ? 2.3 : KIT[kind][1] * 2.1), ...(q ? {buffer: q.buffer, rate: q.rate} : {buffer: s.buffer, rate: s.rate, tone: kind === 'pick' || kind === 'finger' ? 500 : 850, decay: .11})}; }
       if (kind === 'drums') { const h = drumHit(s, n.vel); return {part: n.part, at: n.at, len: null, loop: null, buffer: h.buffer, rate: h.rate, gain: (n.vel / 100) ** 1.5 * KIT.drums[1] * h.gain, hat: {42: 'close', 44: 'close', 46: 'open'}[n.key]}; }
       return {part: n.part, at: n.at, len: n.len, buffer: s.buffer, rate: s.rate, loop: s.loop, gain: (n.vel / 100) ** 1.5 * KIT[kind][1], hat: null};

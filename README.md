@@ -43,10 +43,11 @@ MuseScore and MIDI files don't belong in this repository, because it is public. 
 - [x] MIDI import with instruments, sections and loops
 - [x] MuseScore import with tab view
 - [x] New phone layout, and jumping to a bar in the tab view
+- [x] Real drum samples, five-line drum notation and crunch guitars
 - [ ] More songs
 
 ## Credits
 
 - Drums: [MuldjordKit](https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html) by Lars Muldjord, FreePats version. Drum samples provided by [DrumGizmo.org](https://drumgizmo.org). [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: a selection of hits, trimmed, equalized, balanced and compressed; the splash and two toms are made from other drums of the kit at a different pitch.
-- Other instrument sounds: FluidR3 GM by Frank Wen, as prepared by Benjamin Gleitzman ([midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts)) and, for the drums, Paul Rosen ([fork](https://github.com/paulrosen/midi-js-soundfonts)). [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/us/). The app uses a selection of notes, trims their start and loops long ones.
+- Other instrument sounds: FluidR3 GM by Frank Wen, as prepared by Benjamin Gleitzman ([midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts)) and, for the drums, Paul Rosen ([fork](https://github.com/paulrosen/midi-js-soundfonts)). [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/us/). The app uses a selection of notes, trims their start and loops long ones. The two crunch guitars are the clean guitar played through an amp that the app calculates live.
 - Lettering: TeX Gyre Heros by GUST e-foundry, GUST Font License.
